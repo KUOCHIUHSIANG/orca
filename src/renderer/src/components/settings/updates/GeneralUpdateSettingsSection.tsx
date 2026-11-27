@@ -1,3 +1,4 @@
+import { getLatestUpstreamReleaseLink } from '../../maintenance/update-card/latest-upstream-release-link'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
@@ -11,6 +12,7 @@ import { UpdateDelaySetting } from './UpdateDelaySetting'
 import { AutomaticUpdatesSetting } from './AutomaticUpdatesSetting'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useNow } from '@/lib/window-activity/use-now'
+import { openAppHttpLinkFromAnchor } from '@/lib/browser/navigation/app-http-link-open'
 import {
   getOrcaCloudTeamCapabilities,
   teamDisablesUpdatesFor
@@ -41,6 +43,7 @@ export function GeneralUpdateSettingsSection({
     setRetainedVersion(nextRetainedVersion)
   }
 
+  const latestUpstreamRelease = getLatestUpstreamReleaseLink(updateStatus)
   const [appVersion, setAppVersion] = useState<string | null>(null)
   const installTarget = useAppStore((s) => s.retainedUpdateTarget)
   const appIcon = useAppStore((s) => s.settings?.appIcon)
@@ -155,6 +158,20 @@ export function GeneralUpdateSettingsSection({
           onDownload={handleDownload}
           onRestart={handleRestartToUpdate}
         />
+        {latestUpstreamRelease && (
+          // Indented past the app icon so it lines up with the status text.
+          <p className="mt-1 ps-10 text-settings-detail text-muted-foreground">
+            <a
+              href={latestUpstreamRelease.url}
+              target="_blank"
+              onClick={openAppHttpLinkFromAnchor}
+              rel="noopener noreferrer"
+              className="hover:text-foreground hover:underline"
+            >
+              {latestUpstreamRelease.label}
+            </a>
+          </p>
+        )}
       </SearchableSetting>
       {isWebClientLocation() ? null : <AutomaticUpdatesSetting appVersion={appVersion} />}
       {showUpdateDelay ? <UpdateDelaySetting /> : null}
