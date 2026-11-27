@@ -1,5 +1,14 @@
 import { spawnSync } from 'node:child_process'
-import { chmodSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync
+} from 'node:fs'
 import path from 'node:path'
 import { MACOS_DEPLOYMENT_TARGET } from '../posix/build-provider-exec.mjs'
 
@@ -18,7 +27,7 @@ const entitlementsPath = path.join(
 const bundleId = process.env.ORCA_COMPUTER_MACOS_BUNDLE_ID ?? 'com.stablyai.orca.computer-use'
 const displayName = 'Orca Computer Use'
 const signingIdentity = resolveSigningIdentity()
-const universalTriples = ['arm64-apple-macosx', 'x86_64-apple-macosx']
+const _universalTriples = ['arm64-apple-macosx', 'x86_64-apple-macosx']
 
 if (process.platform !== 'darwin') {
   process.exit(0)
@@ -43,25 +52,31 @@ function assertPackageMatchesDeploymentTarget() {
 }
 
 function buildUniversalBinary() {
-  const builtBinaries = universalTriples.map((triple) => {
-    // SwiftPM 6.4+ swiftbuild default skips the .build/<triple>/release layout lipo reads (#21145)
-    run('swift', [
-      'build',
-      '-c',
-      'release',
-      '--package-path',
-      packagePath,
-      '--triple',
-      triple,
-      '--build-system',
-      'native'
-    ])
-    return path.join(packagePath, '.build', triple, 'release', 'orca-computer-use-macos')
-  })
+  // SwiftPM 6.4+ swiftbuild default skips the .build/release layout (#21145)
+  run('swift', [
+    'build',
+    '-c',
+    'release',
+    '--package-path',
+    packagePath,
+    '--build-system',
+    'native'
+  ])
+  const newStylePath = path.join(
+    packagePath,
+    '.build',
+    'out',
+    'Products',
+    'Release',
+    'orca-computer-use-macos'
+  )
+  const legacyPath = path.join(packagePath, '.build', 'release', 'orca-computer-use-macos')
+  // Why: resolve through the .build/release symlink before it is replaced below.
+  const builtPath = realpathSync(existsSync(newStylePath) ? newStylePath : legacyPath)
   // Replace SwiftPM's .build/release symlink with a real directory so CI caches archive the universal outputs.
   rmSync(path.dirname(binaryPath), { recursive: true, force: true })
   mkdirSync(path.dirname(binaryPath), { recursive: true })
-  run('lipo', ['-create', ...builtBinaries, '-output', binaryPath])
+  copyFileSync(builtPath, binaryPath)
   run('strip', ['-x', binaryPath])
 }
 
