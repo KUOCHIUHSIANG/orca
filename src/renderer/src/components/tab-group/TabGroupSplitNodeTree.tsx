@@ -1,4 +1,10 @@
-import type { TabGroupLayoutNode } from '../../../../shared/workspace-layout/tab-groups/tab-types'
+import type {
+  TabGroup,
+  TabGroupLayoutNode
+} from '../../../../shared/workspace-layout/tab-groups/tab-types'
+import { useAppStore } from '../../store/index'
+import { isDockedGroup, withoutDockedGroups } from '../../store/slices/tabs/tab-group-dock'
+import { TabGroupEmptyCenter } from './TabGroupEmptyCenter'
 import TabGroupPanel from './TabGroupPanel'
 import {
   ALL_OUTER_EDGES,
@@ -16,6 +22,8 @@ import { appStoreActions } from '@/store/actions'
 // A tab floor, both scroll buttons, + and pane actions.
 const STRIP_FLOOR_WIDTH = 160
 
+const EMPTY_GROUPS: readonly TabGroup[] = []
+
 function SplitNode({
   node,
   nodePath,
@@ -28,7 +36,8 @@ function SplitNode({
   touchesTopRight,
   markdownAnnotationsEnabled,
   isTabDragActive,
-  hoveredTabInsertion
+  hoveredTabInsertion,
+  dockedGroupIds
 }: {
   node: TabGroupLayoutNode
   nodePath: string
@@ -42,6 +51,7 @@ function SplitNode({
   markdownAnnotationsEnabled: boolean
   isTabDragActive: boolean
   hoveredTabInsertion: HoveredTabInsertion | null
+  dockedGroupIds: ReadonlySet<string>
 }): React.JSX.Element {
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
 
@@ -73,6 +83,35 @@ function SplitNode({
     )
   }
 
+  // Why: docked groups render in the bottom panel; skip their side but keep the full-tree nodePath
+  // so ratio writes still target the right split.
+  const dockedSide =
+    node.second.type === 'leaf' && dockedGroupIds.has(node.second.groupId)
+      ? 'second'
+      : node.first.type === 'leaf' && dockedGroupIds.has(node.first.groupId)
+        ? 'first'
+        : null
+  if (dockedSide) {
+    const keptSide = dockedSide === 'second' ? 'first' : 'second'
+    return (
+      <SplitNode
+        node={node[keptSide]}
+        nodePath={nodePath.length > 0 ? `${nodePath}.${keptSide}` : keptSide}
+        worktreeId={worktreeId}
+        focusedGroupId={focusedGroupId}
+        isWorktreeActive={isWorktreeActive}
+        hasSplitGroups={hasSplitGroups}
+        edgesByGroupId={edgesByGroupId}
+        reservedTopRightWidth={reservedTopRightWidth}
+        touchesTopRight={touchesTopRight}
+        markdownAnnotationsEnabled={markdownAnnotationsEnabled}
+        isTabDragActive={isTabDragActive}
+        hoveredTabInsertion={hoveredTabInsertion}
+        dockedGroupIds={dockedGroupIds}
+      />
+    )
+  }
+
   const isHorizontal = node.direction === 'horizontal'
   const ratio = node.ratio ?? 0.5
   // The top-right strip keeps room for its tabs and actions beside the host's chrome; nested splits keep their sibling.
@@ -100,6 +139,7 @@ function SplitNode({
           markdownAnnotationsEnabled={markdownAnnotationsEnabled}
           isTabDragActive={isTabDragActive}
           hoveredTabInsertion={hoveredTabInsertion}
+          dockedGroupIds={dockedGroupIds}
         />
       </div>
       <ResizeHandle
@@ -139,6 +179,7 @@ function SplitNode({
           markdownAnnotationsEnabled={markdownAnnotationsEnabled}
           isTabDragActive={isTabDragActive}
           hoveredTabInsertion={hoveredTabInsertion}
+          dockedGroupIds={dockedGroupIds}
         />
       </div>
     </div>
@@ -167,8 +208,15 @@ export function TabGroupSplitNodeTree({
   /** Off for scratch workspaces (the floating panel) whose markdown is not a review surface. */
   markdownAnnotationsEnabled?: boolean
 }): React.JSX.Element {
-  const hasSplitGroups = layout.type === 'split'
-  const edgesByGroupId = resolveTabGroupEdgesById(layout)
+  const groups = useAppStore((state) => state.groupsByWorktree?.[worktreeId] ?? EMPTY_GROUPS)
+  // Cheap per render; this root stays hook-light because tests invoke it directly.
+  const dockedGroupIds = new Set(groups.filter(isDockedGroup).map((group) => group.id))
+  const centerLayout = withoutDockedGroups(layout, groups)
+  if (!centerLayout) {
+    return <TabGroupEmptyCenter worktreeId={worktreeId} />
+  }
+  // Why: a docked side's space goes to its sibling, so edges come from the center layout.
+  const edgesByGroupId = resolveTabGroupEdgesById(centerLayout)
   return (
     <SplitNode
       node={layout}
@@ -176,13 +224,14 @@ export function TabGroupSplitNodeTree({
       worktreeId={worktreeId}
       focusedGroupId={focusedGroupId}
       isWorktreeActive={isWorktreeActive}
-      hasSplitGroups={hasSplitGroups}
+      hasSplitGroups={centerLayout.type === 'split'}
       edgesByGroupId={edgesByGroupId}
       reservedTopRightWidth={reservedTopRightWidth}
       touchesTopRight
       markdownAnnotationsEnabled={markdownAnnotationsEnabled}
       isTabDragActive={isTabDragActive}
       hoveredTabInsertion={hoveredTabInsertion}
+      dockedGroupIds={dockedGroupIds}
     />
   )
 }

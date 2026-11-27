@@ -19,6 +19,7 @@ import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
 import { CollapsedSidebarHeaderWidthContext } from './app-shell/chrome/CollapsedSidebarHeaderSpacer'
+import { WorkspaceBottomPanel } from './components/bottom-panel/WorkspaceBottomPanel'
 import { WindowControls } from './app-shell/chrome/WindowControls'
 import { TitleBarOverlaySync } from './app-shell/chrome/TitleBarOverlaySync'
 import {
@@ -196,6 +197,7 @@ function App(): React.JSX.Element {
                 >
                   <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
                 </CollapsedSidebarHeaderWidthContext.Provider>
+                <WorkspaceBottomPanel />
                 {nativeControls.active && (
                   <TitleBarOverlaySync layout={layout} nativeControls={nativeControls} />
                 )}
