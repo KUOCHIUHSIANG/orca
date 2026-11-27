@@ -1,6 +1,11 @@
 import 'react'
-import type { TabGroupLayoutNode } from '../../../../shared/workspace-layout/tab-groups/tab-types'
+import type {
+  TabGroup,
+  TabGroupLayoutNode
+} from '../../../../shared/workspace-layout/tab-groups/tab-types'
 import { useAppStore } from '../../store/index'
+import { isDockedGroup, withoutDockedGroups } from '../../store/slices/tabs/tab-group-dock'
+import { TabGroupEmptyCenter } from './TabGroupEmptyCenter'
 import TabGroupPanel, { type TabGroupPanelTabStrip } from './TabGroupPanel'
 import type { HoveredTabInsertion } from './drag/tab-insertion'
 import { ORCA_LAYOUT_OWNER_IS_MAIN } from '../../../../shared/workspace-layout/layout-owner-switch'
@@ -8,6 +13,8 @@ import { setGroupRatioThroughLayoutOwner } from '../../runtime/workspace-layout/
 import '../browser-pane/host-guest/drag/webview-drag-passthrough'
 
 import { ResizeHandle } from '../pane-resize/PaneSplitResizeHandle'
+
+const EMPTY_GROUPS: readonly TabGroup[] = []
 
 function SplitNode({
   node,
@@ -24,7 +31,8 @@ function SplitNode({
   suppressLeftBorder,
   suppressRightBorder,
   isTabDragActive,
-  hoveredTabInsertion
+  hoveredTabInsertion,
+  dockedGroupIds
 }: {
   node: TabGroupLayoutNode
   nodePath: string
@@ -41,6 +49,7 @@ function SplitNode({
   suppressRightBorder: boolean
   isTabDragActive: boolean
   hoveredTabInsertion: HoveredTabInsertion | null
+  dockedGroupIds: ReadonlySet<string>
 }): React.JSX.Element {
   const setTabGroupSplitRatio = useAppStore((state) => state.setTabGroupSplitRatio)
   const recordFeatureInteraction = useAppStore((state) => state.recordFeatureInteraction)
@@ -66,6 +75,40 @@ function SplitNode({
         hoveredTabInsertion={
           hoveredTabInsertion?.groupId === node.groupId ? hoveredTabInsertion : null
         }
+      />
+    )
+  }
+
+  // Why: docked groups render in the bottom panel; skip their side but keep the full-tree nodePath
+  // so ratio writes still target the right split.
+  const dockedSide =
+    node.second.type === 'leaf' && dockedGroupIds.has(node.second.groupId)
+      ? 'second'
+      : node.first.type === 'leaf' && dockedGroupIds.has(node.first.groupId)
+        ? 'first'
+        : null
+  if (dockedSide) {
+    const keptSide = dockedSide === 'second' ? 'first' : 'second'
+    return (
+      <SplitNode
+        node={node[keptSide]}
+        nodePath={nodePath.length > 0 ? `${nodePath}.${keptSide}` : keptSide}
+        worktreeId={worktreeId}
+        focusedGroupId={focusedGroupId}
+        isWorktreeActive={isWorktreeActive}
+        hasSplitGroups={hasSplitGroups}
+        tabStrip={tabStrip}
+        markdownAnnotationsEnabled={markdownAnnotationsEnabled}
+        touchesTopEdge={touchesTopEdge}
+        touchesRightEdge={touchesRightEdge}
+        touchesLeftEdge={touchesLeftEdge}
+        touchesBottomEdge={touchesBottomEdge}
+        suppressLeftBorder={suppressLeftBorder}
+        suppressRightBorder={suppressRightBorder}
+        suppressBottomBorder={suppressBottomBorder}
+        isTabDragActive={isTabDragActive}
+        hoveredTabInsertion={hoveredTabInsertion}
+        dockedGroupIds={dockedGroupIds}
       />
     )
   }
@@ -96,6 +139,7 @@ function SplitNode({
           suppressRightBorder={isHorizontal ? true : suppressRightBorder}
           isTabDragActive={isTabDragActive}
           hoveredTabInsertion={hoveredTabInsertion}
+          dockedGroupIds={dockedGroupIds}
         />
       </div>
       <ResizeHandle
@@ -127,6 +171,7 @@ function SplitNode({
           suppressRightBorder={suppressRightBorder}
           isTabDragActive={isTabDragActive}
           hoveredTabInsertion={hoveredTabInsertion}
+          dockedGroupIds={dockedGroupIds}
         />
       </div>
     </div>
@@ -154,6 +199,13 @@ export function TabGroupSplitNodeTree({
   /** Off for scratch workspaces (the floating panel) whose markdown is not a review surface. */
   markdownAnnotationsEnabled?: boolean
 }): React.JSX.Element {
+  const groups = useAppStore((state) => state.groupsByWorktree?.[worktreeId] ?? EMPTY_GROUPS)
+  // Cheap per render; this root stays hook-light because tests invoke it directly.
+  const dockedGroupIds = new Set(groups.filter(isDockedGroup).map((group) => group.id))
+  const centerLayout = withoutDockedGroups(layout, groups)
+  if (!centerLayout) {
+    return <TabGroupEmptyCenter worktreeId={worktreeId} />
+  }
   return (
     <SplitNode
       node={layout}
@@ -161,7 +213,7 @@ export function TabGroupSplitNodeTree({
       worktreeId={worktreeId}
       focusedGroupId={focusedGroupId}
       isWorktreeActive={isWorktreeActive}
-      hasSplitGroups={layout.type === 'split'}
+      hasSplitGroups={centerLayout.type === 'split'}
       tabStrip={tabStrip}
       markdownAnnotationsEnabled={markdownAnnotationsEnabled}
       touchesTopEdge={true}
@@ -171,6 +223,7 @@ export function TabGroupSplitNodeTree({
       suppressRightBorder={false}
       isTabDragActive={isTabDragActive}
       hoveredTabInsertion={hoveredTabInsertion}
+      dockedGroupIds={dockedGroupIds}
     />
   )
 }
