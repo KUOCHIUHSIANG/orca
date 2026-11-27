@@ -28,6 +28,7 @@ import type {
   watchEmergencyUpdateFloor
 } from '../releases/updater-emergency-policy'
 import type { applyEmergencyUpdateFloor } from '../releases/updater-release-policy'
+import { isForkBuild, startForkUpdateChecks } from '../../fork-update'
 
 const UPDATER_SETUP_FALLBACK_MS = 15_000
 // The cold electron-updater load must not compete with the first window's other deferred startup work.
@@ -227,12 +228,18 @@ export function scheduleMainWindowAutoUpdaterSetup(
       pendingAutoUpdaterSetup = null
     }
   }
-  const setupAutoUpdaterDeferred = memoizeSuccessfulLoad(() =>
-    setupAutoUpdaterWithAppProxy(mainWindow, nativeSettings, options).then(() => {
+  const setupAutoUpdaterDeferred = memoizeSuccessfulLoad(() => {
+    // Why: electron-updater's background checks read the upstream release feed, which a fork build can't install.
+    if (isForkBuild()) {
+      clearDeferredSetup()
+      startForkUpdateChecks()
+      return Promise.resolve()
+    }
+    return setupAutoUpdaterWithAppProxy(mainWindow, nativeSettings, options).then(() => {
       logStartupMilestone('updater-setup-done')
       clearDeferredSetup()
     })
-  )
+  })
   pendingAutoUpdaterSetup = setupAutoUpdaterDeferred
   markUpdaterSetupRegistered()
   // will-quit fires only once no handler canceled the quit; a canceled quit keeps setup scheduled.

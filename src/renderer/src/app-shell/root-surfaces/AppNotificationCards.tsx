@@ -17,6 +17,7 @@ import { NotificationCardStack } from '../../components/notifications/Notificati
 import { StarNagCard } from '../../components/star-nag/StarNagCard'
 import { WorkspaceCleanupRunCard } from '../../components/workspace-cleanup/removal/run/WorkspaceCleanupRunCard'
 import { isMainWindow } from '@/lib/workspace/ownership/window-ownership-client'
+import { ForkSyncSummaryCard } from '../../components/ForkSyncSummaryCard'
 import { OverlayBoundary } from './app-root-surface-boundaries'
 import { useAppStoreFieldsWhen, useAppStoreKey } from '@/store/use-app-store-keys'
 
@@ -189,6 +190,11 @@ export function AppNotificationCards({
         {mainWindow ? (
           <OverlayBoundary boundaryId="overlay.star-nag" resetKey={activeView}>
             <StarNagCard />
+          </OverlayBoundary>
+        ) : null}
+        {mainWindow ? (
+          <OverlayBoundary boundaryId="overlay.fork-sync-summary" resetKey={activeView}>
+            <ForkSyncSummaryCard />
           </OverlayBoundary>
         ) : null}
         {mainWindow ? (

@@ -23,6 +23,7 @@ import {
   type LayoutBrowserTab,
   type LayoutClosedTab,
   type LayoutEditorFile,
+  type LayoutGroup,
   type LayoutTab,
   type LayoutTerminalCreation,
   type WorkspaceLayout
@@ -120,7 +121,7 @@ export type PublishedWorkspaceLayout = {
   /** Desktop windows use main's close records to distinguish a closed tab from a missing one. */
   closedTerminalTabs?: Record<string, LayoutClosedTab>
   /** In canonical tab order. */
-  groups: { id: string; tabIds: string[] }[]
+  groups: ({ id: string; tabIds: string[] } & Pick<LayoutGroup, 'dock'>)[]
   groupLayout?: TabGroupLayoutNode
   /** In canonical tab order. */
   tabs: PublishedTab[]
@@ -253,7 +254,11 @@ export function publishWorkspaceLayout(
   const hostId = executionHostOfPartition(partition)
   return {
     worktreeId: workspace.worktreeId,
-    groups: workspace.groups.map((group) => ({ id: group.id, tabIds: [...group.tabOrder] })),
+    groups: workspace.groups.map((group) => ({
+      id: group.id,
+      tabIds: [...group.tabOrder],
+      ...pickStoredFields(group, ['dock'])
+    })),
     ...(workspace.groupLayout ? { groupLayout: workspace.groupLayout } : {}),
     tabs: tabsInOrder(workspace).map((tab) => publishTab(tab, workspace, hostId)),
     editorFiles: (workspace.editorFiles ?? []).map(publishEditorFile),
