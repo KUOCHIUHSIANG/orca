@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useAppStore } from '@/store/index'
 import { hasInteractiveActiveGitStatusConsumer } from '@/app-shell/platform/passive-macos-app-data-access'
 import { isWindowVisible } from '@/lib/window-activity/window-visibility-interval'
+import { useBottomPanelState } from '@/lib/bottom-panel-state'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import {
   normalizeRuntimePathForComparison,
@@ -50,6 +51,7 @@ export function shouldSubscribeGitStatusFileWatchRefresh(args: {
   shownTab: ActiveRightSidebarTab
   rightSidebarExplorerView?: RightSidebarExplorerView
   openFiles: OpenFile[]
+  bottomPanelGitVisible?: boolean
 }): boolean {
   return (
     args.enabled &&
@@ -65,7 +67,8 @@ export function shouldSubscribeGitStatusFileWatchRefresh(args: {
         rightSidebarOpen: args.rightSidebarOpen,
         rightSidebarTab: args.shownTab,
         rightSidebarExplorerView: args.rightSidebarExplorerView,
-        openFiles: args.openFiles
+        openFiles: args.openFiles,
+        bottomPanelGitVisible: args.bottomPanelGitVisible
       }))
   )
 }
@@ -116,6 +119,7 @@ export function useGitStatusFileWatchRefresh({
   )
   const fetchStatusRef = useRef(fetchStatus)
   fetchStatusRef.current = fetchStatus
+  const bottomPanelGitVisible = useBottomPanelState((s) => s.open && s.tab === 'git')
   const shouldSubscribe = shouldSubscribeGitStatusFileWatchRefresh({
     enabled,
     ownerScoped,
@@ -127,7 +131,8 @@ export function useGitStatusFileWatchRefresh({
     rightSidebarOpen,
     shownTab,
     rightSidebarExplorerView,
-    openFiles
+    openFiles,
+    bottomPanelGitVisible
   })
 
   useEffect(() => {

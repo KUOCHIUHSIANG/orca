@@ -25,6 +25,7 @@ import { FileExplorerBackgroundMenu } from './FileExplorerBackgroundMenu'
 import { FileExplorerFilesTreePane } from '../tree/FileExplorerFilesTreePane'
 import { FileExplorerToolbar } from './FileExplorerToolbar'
 import { folderRelativePathToIncludeGlob } from '../content-search/file-search-include-pattern'
+import { getLocatableActiveFilePath } from '../../file-explorer-locate-active-file'
 import {
   FileExplorerSearchPane,
   type FileExplorerSearchControl
@@ -195,6 +196,13 @@ function FileExplorerFiles(): React.JSX.Element {
     }
     collapseAllDirs(activeWorktreeId)
   }, [activeWorktreeId, collapseAllDirs, hasNameFilter])
+  const revealInExplorer = useAppStore((s) => s.revealInExplorer)
+  const locatableActiveFilePath = useAppStore((s) => getLocatableActiveFilePath(s, worktreePath))
+  const handleLocateActiveFile = useCallback(() => {
+    if (activeWorktreeId && locatableActiveFilePath) {
+      revealInExplorer(activeWorktreeId, locatableActiveFilePath)
+    }
+  }, [activeWorktreeId, locatableActiveFilePath, revealInExplorer])
   const handleToggleDotfiles = useCallback(() => {
     if (activeWorktreeId) {
       toggleShowDotfilesForWorktree(activeWorktreeId)
@@ -300,6 +308,8 @@ function FileExplorerFiles(): React.JSX.Element {
           hostOnly={readOnly}
           refresh={manualRefresh}
           canRefresh={!searchActive}
+          canLocateActiveFile={locatableActiveFilePath !== null}
+          onLocateActiveFile={handleLocateActiveFile}
           canCollapseAll={canCollapseAll}
           onCollapseAll={handleCollapseAll}
           showGitIgnoredFilesToggle={activeRepoSupportsGit}
