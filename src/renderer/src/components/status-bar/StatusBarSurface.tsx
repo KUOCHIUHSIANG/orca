@@ -8,8 +8,15 @@ import { useTranslate } from '@/i18n/use-translate'
 import { shouldOpenStatusBarContextMenu } from './composition/status-bar-context-menu-policy'
 import { CaffeinateStatusSegment } from './CaffeinateStatusSegment'
 import { PluginStatusBarItems } from './plugins/PluginStatusBarItems'
-import { StatusBarAttentionPill } from './attention/StatusBarAttentionPill'
+import {
+  attentionHandlers,
+  StatusBarAttentionPillPresenter
+} from './attention/StatusBarAttentionPill'
+import { useStatusBarAttention } from './attention/use-status-bar-attention'
 import { WorkspaceCleanupStatusChip } from '../workspace-cleanup/removal/run/WorkspaceCleanupStatusChip'
+import { BottomPanelStatusSegment } from './BottomPanelStatusSegment'
+import { ForkBuildStatusSegment } from './ForkBuildStatusSegment'
+import { useForkBuildProgress } from './use-fork-build-progress'
 import { TOGGLE_FLOATING_TERMINAL_EVENT } from '@/components/floating-terminal/workspace/floating-workspace-open-intent'
 import { FloatingTerminalIconContextMenu } from '@/components/floating-terminal/trigger/FloatingTerminalIconContextMenu'
 import { CLOSE_ALL_CONTEXT_MENUS_EVENT } from '@/lib/overlay-interaction/close-all-context-menus'
@@ -54,6 +61,24 @@ function RemoteHostStatus(): React.JSX.Element | null {
   return hasHosts ? <SshStatusSegment.WithFallback fallback={null} /> : null
 }
 
+/** Upstream's attention pill, minus the app update while a fork build reports its own progress. */
+function ForkAwareAttentionPill({
+  hideAppUpdate
+}: {
+  hideAppUpdate: boolean
+}): React.JSX.Element | null {
+  const attention = useStatusBarAttention()
+  const input = hideAppUpdate
+    ? { ...attention, notices: attention.notices.filter((notice) => notice.id !== 'app') }
+    : attention
+  return (
+    <StatusBarAttentionPillPresenter
+      input={input}
+      handlers={attentionHandlers(attention.hosts, attention.cliGroups)}
+    />
+  )
+}
+
 export type StatusBarProps = {
   floatingTerminalOpen: boolean
 }
@@ -65,6 +90,7 @@ export function StatusBarSurface({
   const controller = useStatusBarController(floatingTerminalOpen)
   // Mounted from the first open on, so the menu keeps its close animation and focus return.
   const [menuMounted, setMenuMounted] = useState(false)
+  const forkBuildProgress = useForkBuildProgress()
   if (!controller) {
     return null
   }
@@ -89,7 +115,7 @@ export function StatusBarSurface({
       data-orca-status-bar=""
       // Why: one line at any width. overflow-clip (not hidden) so focus can't scroll the bar; the clip margin spares focus rings and badge dots.
       // bg-shell-frame: the bar continues the shell frame below the pane card, with or without the rail (AppWorkspaceShell).
-      className="flex items-center h-6 min-h-[24px] px-3.5 gap-4 overflow-clip [overflow-clip-margin:3px] whitespace-nowrap bg-shell-frame text-xs select-none shrink-0 relative"
+      className="flex items-center h-6 min-h-[24px] pl-11 pr-3.5 gap-4 overflow-clip [overflow-clip-margin:3px] whitespace-nowrap bg-shell-frame text-xs select-none shrink-0 relative"
       onPointerEnter={preloadVisibilityMenu}
       onFocusCapture={preloadVisibilityMenu}
       onContextMenuCapture={(event) => {
@@ -104,6 +130,10 @@ export function StatusBarSurface({
         setMenuOpen(true)
       }}
     >
+      {/* Why: far left, under the bottom panel's tool strip; it sits in the left padding so it never scrolls with the segments. */}
+      <div className="absolute top-1/2 left-3.5 flex -translate-y-1/2 items-center">
+        <BottomPanelStatusSegment />
+      </div>
       {!isPairedWebClientWindow() ? <PluginStatusBarItems alignment="left" /> : null}
       <StatusBarUsageArea controller={controller} />
 
@@ -114,6 +144,7 @@ export function StatusBarSurface({
         className="-mx-1 flex min-w-0 items-center self-stretch overflow-x-auto scrollbar-none"
       >
         <div className="flex w-max items-center gap-3 px-1">
+          <ForkBuildStatusSegment progress={forkBuildProgress} />
           {!isPairedWebClientWindow() ? (
             <>
               <PluginStatusBarItems alignment="right" />
@@ -167,7 +198,7 @@ export function StatusBarSurface({
 
       {/* Why outside the scrolling strip: cleanup progress, resume and updates must stay in view at any width. */}
       <WorkspaceCleanupStatusChip />
-      <StatusBarAttentionPill />
+      <ForkAwareAttentionPill hideAppUpdate={forkBuildProgress !== null} />
 
       {menuMounted ? (
         <StatusBarVisibilityMenu.WithFallback fallback={null} controller={controller} />

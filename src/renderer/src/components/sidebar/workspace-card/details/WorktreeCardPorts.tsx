@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import { Plug, Check, Copy, ExternalLink, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@/lib/class-names'
@@ -20,6 +20,12 @@ import {
 } from '@/lib/workspace-ports/workspace-port-browser-open'
 import { useLocalhostLabelRouteForPort } from '@/lib/workspace-ports/workspace-port-localhost-label-selector'
 import { addressForPort } from '@/lib/workspace-ports/workspace-port-urls'
+import {
+  addressFamilyTag,
+  formatBindAddress,
+  groupWorkspacePortListeners,
+  type WorkspacePortListener
+} from '@/lib/workspace-port-listener-groups'
 import type { WorkspacePort } from '../../../../../../shared/workspace/ports/workspace-ports'
 import {
   WorktreeCardDetailSection,
@@ -38,6 +44,7 @@ export function WorktreeCardPortsTrigger({
 }: WorktreeCardPortsProps): React.JSX.Element | null {
   const t = useTranslate()
   const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
+  const rowCount = useMemo(() => groupWorkspacePortListeners(ports).length, [ports])
 
   if (ports.length === 0) {
     return null
@@ -48,7 +55,7 @@ export function WorktreeCardPortsTrigger({
       type="button"
       className="inline-flex size-3.5 shrink-0 items-center justify-center rounded text-muted-foreground/70 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-worktree-sidebar-ring"
       aria-label={t('auto.components.sidebar.WorktreeCardPorts.livePorts', '{{count}} live ports', {
-        count: ports.length,
+        count: rowCount,
         defaultValue_one: '{{count}} live port'
       })}
       onClick={(event) => {
@@ -105,9 +112,11 @@ function PortAction({
 
 function WorktreePortRow({
   port,
+  listeners,
   runtimeTarget
 }: {
   port: WorkspacePort
+  listeners: readonly WorkspacePortListener[]
   runtimeTarget: RuntimeClientTarget
 }): React.JSX.Element {
   const t = useTranslate()
@@ -125,6 +134,7 @@ function WorktreePortRow({
       : t('auto.components.sidebar.WorktreeCardPorts.unknownProcess', 'Unknown process'))
   const address = addressForPort(port)
   const canStop = canStopWorkspacePort(port)
+  const familyTag = addressFamilyTag(listeners)
   const openBrowserLabel = t(
     'auto.components.sidebar.WorktreeCardPorts.33bc7d7495',
     'Open in Browser'
@@ -245,6 +255,11 @@ function WorktreePortRow({
               <span className="min-w-0 flex-[1.1] truncate text-muted-foreground/70">
                 {address}
               </span>
+              {familyTag ? (
+                <span className="shrink-0 self-center rounded border border-border/60 px-1 text-[10px] leading-[14px] text-muted-foreground/80">
+                  {familyTag}
+                </span>
+              ) : null}
             </span>
           </TooltipTrigger>
           <TooltipContent side="top" sideOffset={4}>
@@ -253,6 +268,15 @@ function WorktreePortRow({
               <span className="text-muted-foreground/60">-</span>
               <span>{address}</span>
             </span>
+            {/* Why: merged rows hide which loopback addresses listen; list each bind here. */}
+            {familyTag
+              ? listeners.map((listener) => (
+                  <span key={listener.bindHost} className="flex items-center gap-1.5 font-mono">
+                    <span className="w-8 text-muted-foreground/60">{listener.family ?? '—'}</span>
+                    <span>{formatBindAddress(listener.bindHost, port.port)}</span>
+                  </span>
+                ))
+              : null}
           </TooltipContent>
         </Tooltip>
         <div
@@ -306,7 +330,9 @@ export function WorktreeCardPortsDetails({
   runtimeTarget: RuntimeClientTarget | null
 }): React.JSX.Element | null {
   const t = useTranslate()
-  if (!runtimeTarget || ports.length === 0) {
+  const groups = useMemo(() => groupWorkspacePortListeners(ports), [ports])
+
+  if (!runtimeTarget || groups.length === 0) {
     return null
   }
 
@@ -317,13 +343,18 @@ export function WorktreeCardPortsDetails({
         <span>
           {t('auto.components.sidebar.WorktreeCardPorts.3240f320d7', 'Live Ports')}{' '}
           <span className="font-normal tabular-nums text-muted-foreground/70">
-            ({ports.length})
+            ({groups.length})
           </span>
         </span>
       </div>
       <WorktreeCardDetailSectionContent className="space-y-0.5">
-        {ports.map((port) => (
-          <WorktreePortRow key={port.id} port={port} runtimeTarget={runtimeTarget} />
+        {groups.map((group) => (
+          <WorktreePortRow
+            key={group.key}
+            port={group.port}
+            listeners={group.listeners}
+            runtimeTarget={runtimeTarget}
+          />
         ))}
       </WorktreeCardDetailSectionContent>
     </WorktreeCardDetailSection>
