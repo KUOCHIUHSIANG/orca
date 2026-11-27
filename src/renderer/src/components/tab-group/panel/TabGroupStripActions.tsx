@@ -4,7 +4,7 @@ import { getIndexedReposById } from '@/store/repos/repository-catalog-index'
 import { getRepoIdFromWorktreeId } from '../../../../../shared/worktree/id'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../shared/workspace/identity/floating-workspace-id'
 import { cn } from '@/lib/class-names'
-import { TabBarQuickCommandsButton } from '../../tab-bar/quick-commands/TabBarQuickCommandsButton'
+import { TabBarRunControls } from '../../tab-bar/TabBarRunControls'
 import { TabGroupPaneActionsMenu } from './TabGroupPaneActionsMenu'
 
 const QUICK_COMMANDS_SLOT_CLASS =
@@ -49,14 +49,7 @@ export function TabGroupStripActions({
       {/* Why: drop an action whole once it cannot fit beside the tab floor. */}
       {repoCandidate !== null ? (
         <div ref={quickCommandsSlotRef} className={QUICK_COMMANDS_SLOT_CLASS}>
-          <TabBarQuickCommandsButton
-            worktreeId={worktreeId}
-            groupId={groupId}
-            isFocused={isFocused}
-            overflowMenuOpen={paneActionsOpen}
-            onOverflowMenuOpenChange={setPaneActionsOpen}
-            singleSlotOverflow={!hasSplitGroups}
-          />
+          <TabBarRunControls worktreeId={worktreeId} groupId={groupId} />
         </div>
       ) : null}
       {hasSplitGroups || hasQuickCommandsTarget ? (
