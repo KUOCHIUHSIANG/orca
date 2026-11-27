@@ -1,5 +1,5 @@
 import React from 'react'
-import { Ellipsis, ListCollapse, Loader2, RefreshCw, Search } from 'lucide-react'
+import { Crosshair, Ellipsis, ListCollapse, Loader2, RefreshCw, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -32,6 +32,8 @@ type FileExplorerToolbarProps = {
     handleRefresh: () => void
   }
   canRefresh: boolean
+  canLocateActiveFile: boolean
+  onLocateActiveFile: () => void
   canCollapseAll: boolean
   onCollapseAll: () => void
   showGitIgnoredFilesToggle: boolean
@@ -66,6 +68,8 @@ export function FileExplorerToolbar({
   workspaceId,
   refresh,
   canRefresh,
+  canLocateActiveFile,
+  onLocateActiveFile,
   canCollapseAll,
   onCollapseAll,
   showGitIgnoredFilesToggle,
@@ -119,6 +123,30 @@ export function FileExplorerToolbar({
           {searchShortcuts.length > 0
             ? `${searchLabel} (${searchShortcuts.join(' / ')})`
             : searchLabel}
+        </TooltipContent>
+      </Tooltip>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            className="text-muted-foreground hover:text-foreground"
+            aria-label={translate(
+              'auto.components.right.sidebar.FileExplorerToolbar.revealActiveFile',
+              'Reveal Active File'
+            )}
+            disabled={!canLocateActiveFile}
+            onClick={onLocateActiveFile}
+          >
+            <Crosshair className="size-3" />
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={4}>
+          {translate(
+            'auto.components.right.sidebar.FileExplorerToolbar.revealActiveFile',
+            'Reveal Active File'
+          )}
         </TooltipContent>
       </Tooltip>
       <Tooltip>
