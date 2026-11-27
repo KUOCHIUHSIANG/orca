@@ -15,6 +15,8 @@ import { SharedBotPendingPage } from '../components/bots/SharedBotPendingPage'
 import { RecoverableRenderErrorBoundary } from '../components/error-boundaries/RecoverableRenderErrorBoundary'
 import { FloatingTerminalToggleButton } from '../components/floating-terminal/trigger/FloatingTerminalToggleButton'
 import { TerminalWorkbenchContainer } from '../components/terminal/workbench/TerminalWorkbenchContainer'
+import { DetachedPageGate } from '../components/detached-pages/DetachedPageGate'
+import { DetachedPagesMainWindowHost } from '../components/detached-pages/DetachedPagesMainWindowHost'
 import type { VirtualizedScrollAnchor } from '../lib/list-interaction/virtualized-scrolling/useVirtualizedScrollAnchor'
 import { TitlebarLeftControls } from './chrome/TitlebarLeftControls'
 import { AppShellLeftColumn } from './chrome/AppShellLeftColumn'
@@ -43,6 +45,9 @@ const ArtifactsPage = lazy(() => import('../components/artifacts/ArtifactsPage')
 const WorkspaceSpacePage = lazy(() => import('../components/workspace-space/WorkspaceSpacePage'))
 const MobilePage = lazy(() => import('../components/mobile/MobilePage'))
 const PluginsPage = lazy(() => import('../components/plugins/PluginsPage'))
+const MondayCalendarPage = lazy(() => import('../components/monday-calendar/MondayCalendarPage'))
+const TodoCalendarPage = lazy(() => import('../components/todo-calendar/TodoCalendarPage'))
+const ServerFilesPage = lazy(() => import('../components/server-files/ServerFilesPage'))
 const HandToBotFlow = lazy(() =>
   import('../components/bots/hand-to-bot/HandToBotFlow').then((module) => ({
     default: module.HandToBotFlow
@@ -152,6 +157,21 @@ function ActivePage({ layout }: { layout: AppChromeLayout }): React.JSX.Element 
       {activeView === 'space' ? <WorkspaceSpacePage /> : null}
       {activeView === 'mobile' ? <MobilePage /> : null}
       {activeView === 'plugins' ? <PluginsPage /> : null}
+      {activeView === 'monday' ? (
+        <DetachedPageGate page="monday">
+          <MondayCalendarPage />
+        </DetachedPageGate>
+      ) : null}
+      {activeView === 'todo' ? (
+        <DetachedPageGate page="todo">
+          <TodoCalendarPage />
+        </DetachedPageGate>
+      ) : null}
+      {activeView === 'servers' ? (
+        <DetachedPageGate page="servers">
+          <ServerFilesPage />
+        </DetachedPageGate>
+      ) : null}
       <BotShareReceiveMount />
       <BotTemplatesMount />
       <HandToBotMount />
@@ -214,6 +234,7 @@ export function AppWorkspaceShell(props: {
         'The app is still running. Retry the shell or use the menu to report the crash details.'
       )}
     >
+      <DetachedPagesMainWindowHost />
       {/* With or without the rail, the frame draws one card around the panes (main.css [data-shell-card]) so tabs
           and sidebar look the same either way; the content column paints nothing of its own. */}
       <div

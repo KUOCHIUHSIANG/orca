@@ -143,6 +143,9 @@ export type UiViewHistory =
   | 'plugins'
   | 'artifacts'
   | 'mobile'
+  | 'monday'
+  | 'todo'
+  | 'servers'
 
 export type DiffNotesSendMenuOpenRequest = {
   worktreeId: string
@@ -192,6 +195,9 @@ export type UISliceCore = {
   previousViewBeforeMobile: Exclude<UiViewHistory, 'mobile'>
   previousViewBeforePlugins: Exclude<UiViewHistory, 'plugins'>
   previousViewBeforeArtifacts: Exclude<UiViewHistory, 'artifacts'>
+  previousViewBeforeMonday: Exclude<UiViewHistory, 'monday'>
+  previousViewBeforeTodo: Exclude<UiViewHistory, 'todo'>
+  previousViewBeforeServers: Exclude<UiViewHistory, 'servers'>
   setActiveView: (view: UISliceCore['activeView']) => void
   taskPageData: TaskPageData
   taskResumeState: TaskResumeState | undefined
@@ -235,6 +241,12 @@ export type UISliceCore = {
   closeSpacePage: () => void
   openSkillsPage: () => void
   closeSkillsPage: () => void
+  openMondayPage: () => void
+  closeMondayPage: () => void
+  openTodoPage: () => void
+  closeTodoPage: () => void
+  openServersPage: () => void
+  closeServersPage: () => void
   /** The template Bot templates last showed; it reopens on it. Null shows the first. */
   botTemplateSelected: string | null
   selectBotTemplate: (templateId: string) => void
