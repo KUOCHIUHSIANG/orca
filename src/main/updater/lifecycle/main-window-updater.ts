@@ -22,6 +22,7 @@ import type {
   watchEmergencyUpdateFloor
 } from '../releases/updater-emergency-policy'
 import type { applyEmergencyUpdateFloor } from '../releases/updater-release-policy'
+import { isForkBuild, startForkUpdateChecks } from '../../fork-update'
 
 const UPDATER_SETUP_FALLBACK_MS = 15_000
 
@@ -217,6 +218,13 @@ export function scheduleMainWindowAutoUpdaterSetup(
     if (mainWindow.isDestroyed()) {
       clearDeferredSetup()
       return Promise.resolve()
+    }
+    // Why: electron-updater's background checks read the upstream release feed, which a fork build can't install.
+    if (isForkBuild()) {
+      updaterSetupPromise = Promise.resolve()
+      clearDeferredSetup()
+      startForkUpdateChecks()
+      return updaterSetupPromise
     }
     updaterSetupPromise = setupAutoUpdaterWithAppProxy(mainWindow, nativeSettings, options)
       .then(() => {

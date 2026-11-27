@@ -10,6 +10,16 @@ import { updaterErrorMessage } from './updater-coded-error'
 import { updaterCodedMessage } from '../../../shared/updater/updater-failure-copy'
 import { getLoadedUpdateStatus, loadUpdaterService } from '../updater-service-slot'
 import { ensureAutoUpdaterConfigured } from './main-window-updater'
+import {
+  getForkSource,
+  isForkBuild,
+  checkForkUpdate,
+  getForkUpdateStatus,
+  installForkUpdate,
+  syncAndBuild
+} from '../../fork-update'
+import { registerForkSyncSummaryHandlers } from '../../fork-sync-summary'
+import { registerForkBuildProgress } from '../../fork-build-progress'
 
 const UPDATER_IPC_CHANNELS = [
   'updater:getStatus',
@@ -30,16 +40,29 @@ export function registerUpdaterHandlers(): void {
     ipcMain.removeHandler(channel)
   }
 
-  ipcMain.handle('updater:getStatus', () => getLoadedUpdateStatus())
+  ipcMain.handle('updater:getStatus', () =>
+    isForkBuild() ? getForkUpdateStatus() : getLoadedUpdateStatus()
+  )
   ipcMain.handle('updater:getVersion', () => app.getVersion())
   ipcMain.handle('updater:check', async (_event, options?: UpdateCheckOptions) => {
+    if (isForkBuild()) {
+      return checkForkUpdate()
+    }
     await ensureAutoUpdaterConfigured()
     return (await loadUpdaterService()).checkForUpdatesFromMenu(options)
   })
-  ipcMain.handle('updater:download', async () => (await loadUpdaterService()).downloadUpdate())
-  ipcMain.handle('updater:quitAndInstall', async () =>
-    (await loadUpdaterService()).quitAndInstall()
-  )
+  ipcMain.handle('updater:download', async () => {
+    if (isForkBuild()) {
+      return syncAndBuild()
+    }
+    return (await loadUpdaterService()).downloadUpdate()
+  })
+  ipcMain.handle('updater:quitAndInstall', async () => {
+    if (isForkBuild()) {
+      return installForkUpdate()
+    }
+    return (await loadUpdaterService()).quitAndInstall()
+  })
   ipcMain.handle('updater:dismissNudge', async () => (await loadUpdaterService()).dismissNudge())
   ipcMain.handle('updater:dismissAvailableUpdate', async () =>
     (await loadUpdaterService()).dismissAvailableUpdate()
@@ -81,6 +104,8 @@ export function registerUpdaterHandlers(): void {
       }
     }
   )
+  registerForkSyncSummaryHandlers()
+  registerForkBuildProgress(getForkSource()?.repoRoot ?? null)
 }
 
 function assertTrustedUpdaterRecoverySender(event: IpcMainInvokeEvent): void {
