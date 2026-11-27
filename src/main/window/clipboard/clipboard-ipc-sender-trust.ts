@@ -1,6 +1,6 @@
 import type { IpcMainInvokeEvent } from 'electron'
 import { isFullTrustRendererSender } from '../../ipc/renderer-requests/main-renderer-sender-trust'
-import { senderIs } from '../app-window-registry'
+import { isCompanionPageRenderer } from '../companion-window-renderers'
 
 export function isTrustedClipboardSender(event: IpcMainInvokeEvent): boolean {
   return isFullTrustRendererSender(event.sender)
@@ -13,8 +13,8 @@ export function assertTrustedClipboardSender(event: IpcMainInvokeEvent): void {
 }
 
 export function assertTrustedClipboardTextSender(event: IpcMainInvokeEvent): void {
-  // Dashboard popouts need text clipboard authority only; never extend it to images, files or remote operations.
-  if (!isTrustedClipboardSender(event) && !senderIs(event.sender, 'dashboard')) {
+  // Companion windows need text clipboard authority only; never extend it to images, files or remote operations.
+  if (!isTrustedClipboardSender(event) && !isCompanionPageRenderer(event.sender)) {
     throw new Error('Unauthorized clipboard IPC sender')
   }
 }
