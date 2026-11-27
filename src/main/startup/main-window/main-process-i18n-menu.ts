@@ -33,6 +33,7 @@ import {
   sendToSenderWindow
 } from '../../window/app-window-routing'
 import { isFocusedWindowStatusBarVisible } from '../../window/window-list/window-status-bar-visibility'
+import { zoomDetachedPageIfFocused } from '../../window/detached-page-window'
 import { recordCrashBreadcrumb } from '../../crash-reporting/breadcrumbs/crash-breadcrumb-store'
 import { mainProcessState as state } from '../main-process-state'
 import {
@@ -266,13 +267,19 @@ export async function initializeMainProcessI18nAndMenu(): Promise<void> {
     },
     // Route menu zoom to whichever app window has focus (companion directly, full via renderer).
     onZoomIn: () => {
-      routeMenuZoomToFocusedWindow('in')
+      if (!zoomDetachedPageIfFocused('in')) {
+        routeMenuZoomToFocusedWindow('in')
+      }
     },
     onZoomOut: () => {
-      routeMenuZoomToFocusedWindow('out')
+      if (!zoomDetachedPageIfFocused('out')) {
+        routeMenuZoomToFocusedWindow('out')
+      }
     },
     onZoomReset: () => {
-      routeMenuZoomToFocusedWindow('reset')
+      if (!zoomDetachedPageIfFocused('reset')) {
+        routeMenuZoomToFocusedWindow('reset')
+      }
     },
     onToggleLeftSidebar: () => {
       sendToFocusedFullWindow('ui:toggleLeftSidebar')

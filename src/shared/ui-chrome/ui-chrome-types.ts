@@ -102,6 +102,7 @@ export const STATIC_RIGHT_SIDEBAR_TABS = [
   'pr-checks',
   'source-control',
   'checks',
+  'todos',
   'ports',
   'bot-activity',
   'bot-automations',
@@ -139,3 +140,6 @@ export type TopLevelView =
   | 'plugins'
   | 'artifacts'
   | 'mobile'
+  | 'monday'
+  | 'todo'
+  | 'servers'

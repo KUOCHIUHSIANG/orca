@@ -15,6 +15,7 @@ import {
   type AppWindowKind
 } from '../window/app-window-registry'
 import { resolveSenderWindow, sendToMainWindow } from '../window/app-window-routing'
+import { isCompanionPageRenderer } from '../window/companion-window-renderers'
 import { browserSiteDisplayController } from '../browser/site-settings/display/browser-site-display-controller'
 import { appWindowList } from '../window/window-list/app-window-list-coordinator'
 import type { WindowListUIStore } from '../window/window-list/window-list-metadata'
@@ -186,7 +187,7 @@ export function registerUIHandlers(
       if (
         (action !== 'copy' && action !== 'select-all') ||
         event.sender.isDestroyed() ||
-        (!isFullTrustUIRenderer(event.sender) && !senderIs(event.sender, 'dashboard'))
+        (!isFullTrustUIRenderer(event.sender) && !isCompanionPageRenderer(event.sender))
       ) {
         return false
       }
