@@ -106,6 +106,8 @@ export type UpdateStatus = (
       delayedUpdate?: DelayedUpdate
       /** Optional so older paired clients keep rendering "up to date". */
       unsupportedSystemUpdate?: UnsupportedSystemUpdate
+      /** Fork builds: the newest official upstream release, which the fork is already on. */
+      latestUpstreamVersion?: string
     }
   | { state: 'downloading'; percent: number; version: string; activeNudgeId?: string }
   | {
@@ -118,6 +120,8 @@ export type UpdateStatus = (
       /** Automatic install waited because restarting would end live sessions; older clients render plain downloaded. */
       automaticInstallHeld?: true
       teamRestart?: TeamUpdateRestart
+      /** Fork builds only: what the upstream sync changed on its own (e.g. conflicts Claude resolved). */
+      notes?: string
     }
   | {
       state: 'error'

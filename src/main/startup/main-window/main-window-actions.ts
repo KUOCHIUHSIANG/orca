@@ -14,6 +14,7 @@ import {
   isQuittingForUpdate,
   loadUpdaterService
 } from '../../updater/updater-service-slot'
+import { checkForkUpdate, isForkBuild } from '../../fork-update'
 import {
   createSystemTray,
   setMacMenuBarIconVisible,
@@ -263,6 +264,12 @@ export async function quitAfterRendererStoppedAllSessions(
 }
 
 export function runUserInitiatedUpdateCheck(options?: UpdateCheckOptions): void {
+  // Why: fork builds never set up electron-updater, so its menu check would do nothing.
+  if (isForkBuild()) {
+    void ensureAutoUpdaterConfigured()
+    checkForkUpdate()
+    return
+  }
   void ensureAutoUpdaterConfigured()
     .then(() => loadUpdaterService())
     .then((updaterService) => updaterService.checkForUpdatesFromMenu(options))

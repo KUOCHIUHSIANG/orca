@@ -3,6 +3,7 @@ import { isNativeBrowserPopupWindow } from '../../browser/guest-lifecycle/popups
 import { isNativeUpdateInstallUnderWay } from '../../updater/updater-service-slot'
 import { safelyRevealWindow } from '../../window/activation/focus-existing-window'
 import { focusedFullWindow, mainWindow, windowOfSender } from '../../window/app-window-registry'
+import { listDetachedPageWindows } from '../../window/detached-page-window'
 import { quitTeardownStartGate } from '../quit/quit-teardown-start-gate'
 
 function resolveMenuTargetRenderer(targetWindow?: BrowserWindow | null): WebContents | undefined {
@@ -11,7 +12,9 @@ function resolveMenuTargetRenderer(targetWindow?: BrowserWindow | null): WebCont
   }
   const invokingWindow = targetWindow && !targetWindow.isDestroyed() ? targetWindow : undefined
   const isCompanion =
-    invokingWindow && windowOfSender(invokingWindow.webContents)?.trust === 'companion'
+    invokingWindow &&
+    (windowOfSender(invokingWindow.webContents)?.trust === 'companion' ||
+      listDetachedPageWindows().includes(invokingWindow))
   if (invokingWindow && !isCompanion && !isNativeBrowserPopupWindow(invokingWindow)) {
     return invokingWindow.webContents
   }
