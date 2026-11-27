@@ -36,6 +36,8 @@ export class RuntimeGitCommands {
   readonly getRuntimeGitCommitCompare: RuntimeGitDiffCommands['getRuntimeGitCommitCompare']
   readonly getRuntimeGitBranchDiff: RuntimeGitDiffCommands['getRuntimeGitBranchDiff']
   readonly getRuntimeGitCommitDiff: RuntimeGitDiffCommands['getRuntimeGitCommitDiff']
+  readonly getRuntimeGitBufferBlame: RuntimeGitDiffCommands['getRuntimeGitBufferBlame']
+  readonly getRuntimeGitBlameSubmoduleCommit: RuntimeGitDiffCommands['getRuntimeGitBlameSubmoduleCommit']
   readonly getRuntimeGitRemoteFileUrl: RuntimeGitDiffCommands['getRuntimeGitRemoteFileUrl']
   readonly getRuntimeGitRemoteCommitUrl: RuntimeGitDiffCommands['getRuntimeGitRemoteCommitUrl']
   readonly getRuntimeGitBlame: RuntimeGitDiffCommands['getRuntimeGitBlame']
@@ -131,6 +133,10 @@ export class RuntimeGitCommands {
       (await getDiff()).getRuntimeGitBranchDiff(...args)
     this.getRuntimeGitCommitDiff = async (...args) =>
       (await getDiff()).getRuntimeGitCommitDiff(...args)
+    this.getRuntimeGitBufferBlame = async (...args) =>
+      (await getDiff()).getRuntimeGitBufferBlame(...args)
+    this.getRuntimeGitBlameSubmoduleCommit = async (...args) =>
+      (await getDiff()).getRuntimeGitBlameSubmoduleCommit(...args)
     this.getRuntimeGitRemoteFileUrl = async (...args) =>
       (await getDiff()).getRuntimeGitRemoteFileUrl(...args)
     this.getRuntimeGitRemoteCommitUrl = async (...args) =>

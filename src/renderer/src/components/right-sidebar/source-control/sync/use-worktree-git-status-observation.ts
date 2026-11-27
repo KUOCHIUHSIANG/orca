@@ -17,6 +17,7 @@ import {
 import { takeRecentWorkspaceSwitchWake } from '@/lib/workspace/activation/workspace-switch-user-act'
 import { useRefreshOnHostContact, useWslStatusRecovery } from './use-refresh-on-host-contact'
 import { useGitStatusWindowPresence } from './use-git-status-window-presence'
+import { useBottomPanelState } from '@/lib/bottom-panel-state'
 import {
   hasInteractiveActiveGitStatusConsumer,
   shouldPollActiveGitStatus
@@ -70,6 +71,7 @@ export function useWorktreeGitStatusObservation(
   )
   const fetchUpstreamStatus = appStoreActions.fetchUpstreamStatus
   const setUpstreamStatus = appStoreActions.setUpstreamStatus
+  const bottomPanelGitVisible = useBottomPanelState((s) => s.open && s.tab === 'git')
   const pollingAllowed = useAppStore((s) =>
     owner
       ? options.enabled === true
@@ -79,7 +81,8 @@ export function useWorktreeGitStatusObservation(
           rightSidebarOpen: selectRightSidebarPanelsShown(s),
           rightSidebarTab: s.rightSidebarEffectiveTab ?? s.rightSidebarTab,
           rightSidebarExplorerView: getExplorerTreeView(s),
-          openFiles: s.openFiles
+          openFiles: s.openFiles,
+          bottomPanelGitVisible
         })
   )
   const interactiveConsumerVisible = useAppStore((s) =>
@@ -91,7 +94,8 @@ export function useWorktreeGitStatusObservation(
           rightSidebarOpen: selectRightSidebarPanelsShown(s),
           rightSidebarTab: s.rightSidebarEffectiveTab ?? s.rightSidebarTab,
           rightSidebarExplorerView: getExplorerTreeView(s),
-          openFiles: s.openFiles
+          openFiles: s.openFiles,
+          bottomPanelGitVisible
         })
   )
 

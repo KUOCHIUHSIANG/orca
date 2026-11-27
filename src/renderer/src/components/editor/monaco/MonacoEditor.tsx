@@ -50,6 +50,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { JsonSchemaProblems } from './JsonSchemaProblems'
 import { VimStatusBar } from './VimStatusBar'
 import { appStoreActions } from '@/store/actions'
+import { MonacoInlineBlame } from '../inline-blame/MonacoInlineBlame'
+import { MonacoGitChangeGutter } from '../git-change-gutter/MonacoGitChangeGutter'
 
 type MonacoEditorProps = {
   fileId: string
@@ -71,11 +73,13 @@ type MonacoEditorProps = {
   noteSource?: WorkspaceResource
   markdownAnnotationsEnabled?: boolean
   conflictDecorationsEnabled?: boolean
+  inlineBlameEnabled?: boolean
   readOnly?: boolean
   // Why: shows another tab's record read-only; never moves its cursor line or takes its reveals.
   passiveMirror?: boolean
   liveTail?: boolean
   autoHeight?: boolean
+  gitChangeGutterEnabled?: boolean
 }
 
 export default function MonacoEditor({
@@ -96,10 +100,12 @@ export default function MonacoEditor({
   noteSource = NO_RESOURCE_EVIDENCE,
   markdownAnnotationsEnabled = false,
   conflictDecorationsEnabled = false,
+  inlineBlameEnabled = false,
   readOnly = false,
   passiveMirror = false,
   liveTail = false,
-  autoHeight = false
+  autoHeight = false,
+  gitChangeGutterEnabled = false
 }: MonacoEditorProps): React.JSX.Element {
   const t = useTranslate()
   const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null)
@@ -124,7 +130,7 @@ export default function MonacoEditor({
 
   const editorWordWrap = useAppStoreKey('settings', (s) => s?.editorWordWrap)
   const minimapEnabled = useAppStoreKey('settings', resolveFileEditorMinimapEnabled)
-  const inlineBlameEnabled = useAppStoreKey('settings', (s) => s?.editorInlineBlame === true)
+  const inlineBlameSetting = useAppStoreKey('settings', (s) => s?.editorInlineBlame === true)
   const selectionClipboard = useAppStoreKey(
     'settings',
     (settings) => settings?.primarySelectionMiddleClickPaste ?? isLinuxUserAgent()
@@ -236,11 +242,13 @@ export default function MonacoEditor({
     viewStateKey
   ])
 
+  const showGitLensBlame = inlineBlameEnabled && inlineBlameSetting && !!worktreeId
   useMonacoGitBlame({
     mountedEditor,
     fileId,
     passiveMirror,
-    inlineEnabled: inlineBlameEnabled
+    // Why: the GitLens-style annotation replaces the plain one; the status-bar item still reads it.
+    inlineEnabled: inlineBlameSetting && !showGitLensBlame
   })
 
   const decorations = useMonacoEditorDecorations({
@@ -408,6 +416,15 @@ export default function MonacoEditor({
         <VimStatusBar editor={mountedEditor} onSave={onSave} />
       )}
 
+      {showGitLensBlame && mountedEditor && worktreeId && (
+        <MonacoInlineBlame
+          editorInstance={mountedEditor}
+          fileId={fileId}
+          filePath={filePath}
+          relativePath={relativePath}
+          worktreeId={worktreeId}
+        />
+      )}
       {toastNode}
       {language === 'json' && !autoHeight && <JsonSchemaProblems editor={mountedEditor} />}
       <MonacoGutterContextMenu
@@ -422,6 +439,16 @@ export default function MonacoEditor({
         relativePath={relativePath}
         worktreeId={worktreeId}
       />
+      {gitChangeGutterEnabled && mountedEditor && worktreeId && (
+        <MonacoGitChangeGutter
+          editorInstance={mountedEditor}
+          fileId={fileId}
+          filePath={filePath}
+          relativePath={relativePath}
+          worktreeId={worktreeId}
+          readOnly={readOnly}
+        />
+      )}
     </div>
   )
 }

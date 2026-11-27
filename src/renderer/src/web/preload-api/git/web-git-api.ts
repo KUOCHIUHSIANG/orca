@@ -15,10 +15,8 @@ import {
   requireActiveEnvironment,
   updateEnvironmentFromResponse
 } from '../../runtime/client/web-runtime-session'
-import {
-  resolveRuntimeFilePath,
-  resolveRuntimeWorktreeByPath
-} from '../workspaces/web-runtime-worktree-catalog'
+import { resolveRuntimeWorktreeByPath } from '../workspaces/web-runtime-worktree-catalog'
+import { createGitFileDiffApi } from './web-git-file-diff-api'
 
 export const webGitStatusAbortControllers = new Map<string, AbortController>()
 
@@ -123,26 +121,7 @@ export function createGitApi(): NonNullable<Partial<PreloadApi>['git']> {
       })
     },
     ...createWebGitRebaseApi(),
-    diff: async ({
-      worktreePath,
-      filePath,
-      staged,
-      compareAgainstHead,
-      oldPath,
-      encoding,
-      wakeWslDistro
-    }) => {
-      const file = await resolveRuntimeFilePath(filePath, worktreePath)
-      return callRuntimeResult('git.diff', {
-        worktree: toRuntimeWorktreeSelector(file.worktree.id),
-        filePath: file.relativePath,
-        staged,
-        compareAgainstHead,
-        ...(encoding ? { encoding } : {}),
-        ...(oldPath ? { oldPath } : {}),
-        ...(wakeWslDistro ? { wakeWslDistro: true } : {})
-      })
-    },
+    ...createGitFileDiffApi(),
     branchCompare: async ({ worktreePath, baseRef, admissionTier }) => {
       const worktree = await resolveRuntimeWorktreeByPath(worktreePath)
       return callRuntimeResult('git.branchCompare', {
@@ -193,37 +172,6 @@ export function createGitApi(): NonNullable<Partial<PreloadApi>['git']> {
       return callRuntimeResult('git.rebaseFromBase', {
         worktree: toRuntimeWorktreeSelector(worktree.id),
         baseRef
-      })
-    },
-    branchDiff: async ({ worktreePath, filePath, compare, oldPath, encoding, wakeWslDistro }) => {
-      const file = await resolveRuntimeFilePath(filePath, worktreePath)
-      return callRuntimeResult('git.branchDiff', {
-        worktree: toRuntimeWorktreeSelector(file.worktree.id),
-        filePath: file.relativePath,
-        compare,
-        ...(encoding ? { encoding } : {}),
-        oldPath,
-        ...(wakeWslDistro ? { wakeWslDistro: true } : {})
-      })
-    },
-    commitDiff: async ({
-      worktreePath,
-      filePath,
-      commitOid,
-      parentOid,
-      oldPath,
-      encoding,
-      wakeWslDistro
-    }) => {
-      const file = await resolveRuntimeFilePath(filePath, worktreePath)
-      return callRuntimeResult('git.commitDiff', {
-        worktree: toRuntimeWorktreeSelector(file.worktree.id),
-        filePath: file.relativePath,
-        commitOid,
-        parentOid,
-        ...(encoding ? { encoding } : {}),
-        oldPath,
-        ...(wakeWslDistro ? { wakeWslDistro: true } : {})
       })
     },
     commit: ({ worktreePath, message }) => callGitWriteRpc('git.commit', worktreePath, { message }),
@@ -284,6 +232,8 @@ export function createGitApi(): NonNullable<Partial<PreloadApi>['git']> {
         sha,
         wakeWslDistro: true
       })
-    }
+    },
+    // Why: the browser client has no local gh/glab sign-in; the card falls back to Gravatar.
+    commitAuthorAvatar: async () => null
   }
 }

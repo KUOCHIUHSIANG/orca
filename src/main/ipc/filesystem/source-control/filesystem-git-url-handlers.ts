@@ -2,6 +2,7 @@ import { ipcMain } from 'electron'
 import type { IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
 import { awaitWindowsHostGitEnvironmentReady } from '../../../git/command-runner/host-routing/windows-host-git-environment'
 import { getRemoteCommitUrl, getRemoteFileUrl } from '../../../git/remotes/repo-remote-queries'
+import { resolveCommitAuthorAvatar } from '../../../git/commit-author-avatar'
 import { resolveRegisteredWorktreePath } from '../../worktrees/removal/registered-worktree-roots-cache'
 import { getLocalGitOptionsForRegisteredWorktree } from '../../worktrees/local-worktree-runtime-options'
 import { validateFullGitObjectId } from '../../../filesystem/local-file-io/filesystem-path-containment'
@@ -52,5 +53,12 @@ export function registerFilesystemGitUrlHandlers(
       await awaitWindowsHostGitEnvironmentReady({ cwd: worktreePath })
       return getRemoteCommitUrl(worktreePath, sha)
     }
+  )
+  ipc.handle(
+    'git:commitAuthorAvatar',
+    async (_event, args: { commitUrl: unknown; email: unknown }): Promise<string | null> =>
+      typeof args?.commitUrl === 'string' && typeof args.email === 'string'
+        ? resolveCommitAuthorAvatar(args.commitUrl, args.email)
+        : null
   )
 }
