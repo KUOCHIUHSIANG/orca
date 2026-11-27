@@ -20,6 +20,7 @@ import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-clie
 import { createMultiSelectDragGhost } from '../mutations/file-explorer-multi-drag-image'
 import { isFileExplorerSecondaryClick } from '../selection/file-explorer-selection'
 import { FileExplorerRowContextMenu } from './file-explorer-row-context-menu'
+import './file-explorer-reveal-flash.css'
 
 export type FileExplorerRowProps = {
   node: TreeNode

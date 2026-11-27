@@ -1,0 +1,17 @@
+/* Why: a located row pulses three times; reduced motion keeps main.css's static flash. */
+[data-file-explorer-row][data-flashing='true']::before {
+  animation: file-explorer-reveal-flash 600ms ease-in-out 3;
+}
+
+@keyframes file-explorer-reveal-flash {
+  50% {
+    background: color-mix(in srgb, var(--status-warning) 40%, transparent);
+    box-shadow: inset 0 0 0 1px var(--status-warning);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-file-explorer-row][data-flashing='true']::before {
+    animation: none;
+  }
+}
