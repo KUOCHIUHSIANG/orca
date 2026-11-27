@@ -18,6 +18,7 @@ import { isWebClientLocation } from './app-shell/platform/web-client-location'
 import { AppBackgroundServices } from './app-shell/AppBackgroundServices'
 import { AppRootSurfaces } from './app-shell/AppRootSurfaces'
 import { AppWorkspaceShell } from './app-shell/AppWorkspaceShell'
+import { WorkspaceBottomPanel } from './components/bottom-panel/WorkspaceBottomPanel'
 import { WindowControls } from './app-shell/chrome/WindowControls'
 import { TitleBarOverlaySync } from './app-shell/chrome/TitleBarOverlaySync'
 import {
@@ -163,6 +164,7 @@ function App(): React.JSX.Element {
                 )}
                 {desktop && <SpaceWindowStatePublisher />}
                 <AppWorkspaceShell layout={layout} floatingWorkspace={floatingWorkspace} />
+                <WorkspaceBottomPanel />
                 {nativeControls.active && (
                   <TitleBarOverlaySync layout={layout} nativeControls={nativeControls} />
                 )}

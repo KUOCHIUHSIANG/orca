@@ -14,6 +14,7 @@ import { createNonSecureContextUuid as createBrowserUuid } from '../../../../../
 import { emptySplitGroup, splitGroupEntries } from '../../../slices/tabs/tabs-group-actions'
 import { ownsGlobalSelection } from '../../../workspaces/selection/global-selection-owner'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
+import { ensureCenterGroupId, targetsDockedGroup } from '../../../slices/tabs/tab-group-dock'
 import {
   recordCreatedTerminalTabInLayoutOwner,
   terminalTabCreateCommand
@@ -43,6 +44,10 @@ export function createTerminalTabCreationActions(
     createTab: (worktreeId, targetGroupId, shellOverride, options) => {
       let tab!: TerminalTab
       const split = options?.split
+      // Why: agents belong in the split layout; the bottom panel is for service output.
+      if (!split && options?.launchAgent && targetsDockedGroup(get(), worktreeId, targetGroupId)) {
+        targetGroupId = ensureCenterGroupId(get, worktreeId)
+      }
       const splitGroupId = split ? createBrowserUuid() : undefined
       const shouldActivate = options?.activate !== false
       const shouldRecordInteraction =
