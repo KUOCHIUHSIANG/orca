@@ -70,7 +70,6 @@ function DockedGroupPanel({
         hasSplitGroups={false}
         touchesRightEdge
         touchesLeftEdge
-        touchesBottomEdge
         reserveClosedExplorerToggleSpace={false}
         reserveCollapsedSidebarHeaderSpace={false}
         hoveredTabInsertion={drag.hoveredTabInsertion}

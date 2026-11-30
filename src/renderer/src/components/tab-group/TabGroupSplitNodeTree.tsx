@@ -102,10 +102,8 @@ function SplitNode({
         touchesTopEdge={touchesTopEdge}
         touchesRightEdge={touchesRightEdge}
         touchesLeftEdge={touchesLeftEdge}
-        touchesBottomEdge={touchesBottomEdge}
         suppressLeftBorder={suppressLeftBorder}
         suppressRightBorder={suppressRightBorder}
-        suppressBottomBorder={suppressBottomBorder}
         isTabDragActive={isTabDragActive}
         hoveredTabInsertion={hoveredTabInsertion}
         dockedGroupIds={dockedGroupIds}
