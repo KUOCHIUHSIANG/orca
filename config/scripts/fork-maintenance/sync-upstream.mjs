@@ -6,8 +6,9 @@
 //                                                          [--auto-worktree] [--events]
 //
 // Steps: fetch upstream tags → back up the branch (replacing the previous backup) → rebase the fork's own commits onto <new> →
-// install deps → regenerate (and commit) zh-TW.json → typecheck. --push force-with-lease pushes the branch and fast-forwards origin main to upstream
-// main; --build then produces the local arm64 app.
+// install deps → regenerate (and commit) zh-TW.json → typecheck. --build then produces the local arm64 app;
+// --push then force-pushes the branch (only over commits it has already held here) and fast-forwards
+// origin main to upstream main.
 // On a rebase conflict it stops and prints how to continue; rerere replays resolutions it has seen
 // and the rebase continues on its own when they cover every conflict. Locale catalogs merge key by
 // key (locale-json-merge.mjs), earlier zh-TW regenerations are dropped instead of replayed, and
@@ -25,7 +26,8 @@
 //                    Typecheck errors after the rebase also go to Claude and its fix is committed;
 //                    any failure before the typecheck passes resets the branch to where it started.
 //                    Claude's summaries go to .git/orca-sync-summary.md, which the updated app
-//                    shows once after its install restarts it.
+//                    shows once after its install restarts it. Implies --push; a push that fails
+//                    leaves GitHub as it was and is noted in that summary instead of failing the update.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
@@ -70,10 +72,11 @@ const scriptRelativePath = path.relative(repoRoot, import.meta.filename)
 
 const args = process.argv.slice(2)
 const targetTag = args.find((arg) => !arg.startsWith('--'))
-const shouldPush = args.includes('--push')
+const eventsMode = args.includes('--events')
+// Why app mode pushes: the rebase rewrites the branch, so GitHub otherwise stays on the old version.
+const shouldPush = args.includes('--push') || eventsMode
 const shouldBuild = args.includes('--build')
 const autoWorktree = args.includes('--auto-worktree')
-const eventsMode = args.includes('--events')
 
 function emit(event) {
   if (eventsMode) {
@@ -314,10 +317,11 @@ function rebaseOnto(currentBase) {
   run('git', ['branch', '-f', backupBranch, 'HEAD'])
   console.log(`[sync-upstream] Backup saved as ${backupBranch}.`)
   // Why only one: a new sync means the previous backup's version proved stable.
+  // The `v` keeps backup/custom-before-consolidate, made just before this rebase.
   const olderBackups = git(
     'for-each-ref',
     '--format=%(refname:short)',
-    `refs/heads/backup/${CUSTOM_BRANCH}-before-*`
+    `refs/heads/backup/${CUSTOM_BRANCH}-before-v*`
   )
     .split('\n')
     .filter((branch) => branch && branch !== backupBranch)
@@ -454,11 +458,67 @@ function verifyTypecheck(base) {
   notes.push(`修正型別錯誤\n${repair.summary}`)
 }
 
-function writeSummary() {
+/** Sections are added to what this tag's summary already says. */
+function writeSummary(sections = notes) {
   const file = path.resolve(repoRoot, git('rev-parse', '--git-path', 'orca-sync-summary.md'))
-  if (writeSyncSummary({ file, targetTag, notes })) {
+  if (writeSyncSummary({ file, targetTag, notes: sections })) {
     console.log(`[sync-upstream] Summary saved to ${file}`)
   }
+}
+
+/** True when the branch here already held `commit`, so overwriting it on GitHub loses nothing. */
+function heldLocally(commit) {
+  const heads = git('reflog', 'show', '--format=%H', `refs/heads/${CUSTOM_BRANCH}`).split('\n')
+  if (heads.includes(commit)) {
+    return true
+  }
+  try {
+    execFileSync('git', ['merge-base', '--is-ancestor', commit, 'HEAD'], {
+      cwd: repoRoot,
+      stdio: 'ignore'
+    })
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Returns why GitHub was left as it was, or null once it has this branch and upstream's main. */
+function pushToFork() {
+  // Why: app mode has no terminal, so a credential prompt would hang the update.
+  const env = { ...process.env, GIT_TERMINAL_PROMPT: '0' }
+  let remoteTip
+  try {
+    remoteTip = execFileSync('git', ['ls-remote', FORK_REMOTE, `refs/heads/${CUSTOM_BRANCH}`], {
+      cwd: repoRoot,
+      env,
+      encoding: 'utf8'
+    }).split('\t')[0]
+  } catch {
+    return `連不上 ${FORK_REMOTE}`
+  }
+  if (remoteTip && !heldLocally(remoteTip)) {
+    return `GitHub 上的 ${CUSTOM_BRANCH} 有這台電腦沒有的 commit，為了不蓋掉它們所以沒推送`
+  }
+  // Why the explicit lease: a background fetch could have moved origin/custom past what was checked.
+  const pushed = succeeds(
+    'git',
+    ['push', `--force-with-lease=${CUSTOM_BRANCH}:${remoteTip}`, FORK_REMOTE, CUSTOM_BRANCH],
+    env
+  )
+  if (!pushed) {
+    return `推送 ${CUSTOM_BRANCH} 失敗`
+  }
+  if (
+    !succeeds(
+      'git',
+      ['push', FORK_REMOTE, `refs/remotes/${UPSTREAM_REMOTE}/main:refs/heads/main`],
+      env
+    )
+  ) {
+    return `${CUSTOM_BRANCH} 已推送，但 ${FORK_REMOTE} 的 main 沒能跟上 ${UPSTREAM_REMOTE}`
+  }
+  return null
 }
 
 if (!targetTag || !RELEASE_TAG.test(targetTag)) {
@@ -556,26 +616,34 @@ verifyTypecheck(plan.base)
 rollbackTo = null
 writeSummary()
 
-if (shouldPush) {
-  stage('push')
-  run('git', ['push', '--force-with-lease', FORK_REMOTE, CUSTOM_BRANCH])
-  run('git', ['fetch', UPSTREAM_REMOTE, 'main'])
-  run('git', ['push', FORK_REMOTE, `${UPSTREAM_REMOTE}/main:main`])
-}
-
 if (shouldBuild) {
   stage('build')
   // Why: the build reports its own steps; it keeps this run's start so the bar doesn't reset.
   progress.saveTimings()
   process.env[STARTED_AT_ENV] = String(syncStartedAt)
   run('node', [path.join('config', 'scripts', 'fork-maintenance', 'build-mac-local-arm64.mjs')])
+}
+
+// Why after the build: GitHub only ever gets a version that typechecked and packaged.
+if (shouldPush) {
+  stage('push')
+  const pushFailure = pushToFork()
+  if (pushFailure && !eventsMode) {
+    fail(`${pushFailure}。`)
+  }
+  if (pushFailure) {
+    writeSummary([
+      `推送 GitHub 失敗\n- ${pushFailure}。GitHub 仍是同步前的版本，這台電腦的更新不受影響。`
+    ])
+  }
+}
+
+if (shouldBuild) {
   emit({
     type: 'done',
     manifestPath: path.join(repoRoot, 'dist', 'latest-mac.yml')
   })
-}
-
-if (!shouldBuild) {
+} else {
   progress.finish('done')
 }
 console.log(`\n[sync-upstream] ${CUSTOM_BRANCH} is now based on ${targetTag}.`)
