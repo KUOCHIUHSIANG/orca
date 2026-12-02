@@ -1,3 +1,5 @@
+import type { VpnFailureReason } from './server-files-vpn-types'
+
 /** A server the 伺服器 page reaches over plain SSH/SFTP; nothing is ever installed on it. */
 export type ServerEndpoint =
   | { kind: 'ssh-config'; alias: string }
@@ -63,6 +65,8 @@ export type ServerFilesError = {
   path?: string
   /** The server's own words (SFTP status text or command stderr). */
   detail?: string
+  /** Set for VPN failures, which the page explains on its own. */
+  vpn?: VpnFailureReason
 }
 
 export type ServerFilesResult<T> = { ok: true; value: T } | { ok: false; error: ServerFilesError }

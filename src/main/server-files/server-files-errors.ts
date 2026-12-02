@@ -1,4 +1,5 @@
 import type { ServerFilesError, ServerFilesErrorCode } from '../../shared/server-files-types'
+import type { VpnFailureReason } from '../../shared/server-files-vpn-types'
 import {
   SFTP_STATUS,
   sftpFilesystemSpace,
@@ -18,6 +19,16 @@ export class ServerFilesFailure extends Error {
 
 export function fail(code: ServerFilesErrorCode, message: string, path?: string): never {
   throw new ServerFilesFailure({ code, message, ...(path ? { path } : {}) })
+}
+
+/** `detail` carries OpenVPN's or the helper's own words, when there are any. */
+export function failVpn(reason: VpnFailureReason, message: string, detail?: string): never {
+  throw new ServerFilesFailure({
+    code: 'failure',
+    message,
+    vpn: reason,
+    ...(detail ? { detail } : {})
+  })
 }
 
 function errorText(error: unknown): string {

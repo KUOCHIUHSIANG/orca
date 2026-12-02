@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
 import { useServerFilesStore, type ServerSessionState } from './server-files-store'
+import { ServerVpnBadge, ServerVpnPanel } from './ServerVpnPanel'
 import { serverEndpointText } from './ServerWorkspace'
 
 function statusDot(session: ServerSessionState | undefined): string {
@@ -44,7 +45,10 @@ export function ServerListPanel(props: {
           >
             <span className={cn('size-2 shrink-0 rounded-full', statusDot(sessions[profile.id]))} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px]">{profile.label}</span>
+              <span className="flex items-center gap-1.5">
+                <span className="truncate text-[13px]">{profile.label}</span>
+                <ServerVpnBadge serverId={profile.id} />
+              </span>
               <span className="block truncate font-mono text-2xs text-muted-foreground">
                 {serverEndpointText(profile)}
               </span>
@@ -58,6 +62,7 @@ export function ServerListPanel(props: {
           </div>
         ) : null}
       </div>
+      <ServerVpnPanel />
       <div className="shrink-0 border-t border-border p-2">
         <Button variant="outline" size="sm" className="w-full" onClick={props.onAdd}>
           <Plus />
