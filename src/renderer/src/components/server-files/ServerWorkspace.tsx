@@ -7,7 +7,8 @@ import {
   Settings2,
   SquareTerminal,
   TerminalSquare,
-  Unplug
+  Unplug,
+  X
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
@@ -20,19 +21,17 @@ import {
 import { Toggle } from '@/components/ui/toggle'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import { createNonSecureContextUuid as createBrowserUuid } from '../../../../shared/identifiers/non-secure-context-uuid'
 import type { ServerProfileSummary } from '../../../../shared/server-files-types'
 import { CommandTemplateDialog, type TemplateRequest } from './CommandTemplateDialog'
 import { PaneActionButton } from './PaneActionButton'
 import { RemotePane } from './RemotePane'
 import { errorReason } from './server-files-messages'
-import {
-  connectServer,
-  disconnectServer,
-  projectForPath,
-  setSplitView
-} from './server-files-navigation'
+import { disconnectServer, projectForPath, setSplitView } from './server-files-navigation'
+import { useServerFilesPrompts } from './server-files-prompts-context'
 import { emptyWorkspace, useServerFilesStore } from './server-files-store'
+import { connectServerThroughVpn } from './server-files-vpn-gate'
 import { TransfersPanel } from './TransfersPanel'
 import { usePaneActions } from './use-pane-actions'
 
@@ -87,6 +86,8 @@ export function ServerWorkspace(props: {
 }): React.JSX.Element {
   const { profile, onEditProfile } = props
   const serverId = profile.id
+  const { askVpnGate } = useServerFilesPrompts()
+  const t = useTranslate()
   const workspace = useServerFilesStore((s) => s.workspaces[serverId]) ?? emptyWorkspace()
   const session = useServerFilesStore((s) => s.sessions[serverId])
   const [template, setTemplate] = useState<TemplateRequest | null>(null)
@@ -192,16 +193,30 @@ export function ServerWorkspace(props: {
           <p className="max-w-lg font-mono text-xs text-muted-foreground break-all">
             {session.error.message}
           </p>
-          <Button variant="outline" size="sm" onClick={() => void connectServer(serverId)}>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => void connectServerThroughVpn(serverId, askVpnGate)}
+          >
             {translate('auto.components.serverFiles.pane.retry', 'Try again')}
           </Button>
         </div>
       ) : !info ? (
         <div className="flex flex-1 items-center justify-center">
           {session ? (
-            <Loader2 className="size-5 animate-spin text-muted-foreground" />
+            <div className="flex flex-col items-center gap-3">
+              <Loader2 className="size-5 animate-spin text-muted-foreground" />
+              <Button variant="outline" size="sm" onClick={() => void disconnectServer(serverId)}>
+                <X />
+                {t('auto.components.serverFiles.workspace.cancelConnect', 'Cancel connecting')}
+              </Button>
+            </div>
           ) : (
-            <Button variant="outline" size="sm" onClick={() => void connectServer(serverId)}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => void connectServerThroughVpn(serverId, askVpnGate)}
+            >
               <SquareTerminal />
               {translate('auto.components.serverFiles.workspace.connect', 'Connect')}
             </Button>

@@ -3,7 +3,9 @@ import { Server } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { translate } from '@/i18n/i18n'
 import { useServerJobsStore } from './server-files-jobs-store'
-import { connectServer, loadServerProfiles } from './server-files-navigation'
+import { loadServerProfiles } from './server-files-navigation'
+import { useServerFilesPrompts } from './server-files-prompts-context'
+import { connectServerThroughVpn } from './server-files-vpn-gate'
 import { ServerFilesPromptsProvider } from './ServerFilesPrompts'
 import { useServerFilesStore } from './server-files-store'
 import { ServerListPanel } from './ServerListPanel'
@@ -24,6 +26,7 @@ function useJobProgress(): void {
 
 function ServerFilesPageBody(): React.JSX.Element {
   useJobProgress()
+  const { askVpnGate } = useServerFilesPrompts()
   const profiles = useServerFilesStore((s) => s.profiles)
   const selectedServerId = useServerFilesStore((s) => s.selectedServerId)
   const [profileDialog, setProfileDialog] = useState<ProfileDialogRequest | null>(null)
@@ -37,7 +40,7 @@ function ServerFilesPageBody(): React.JSX.Element {
     const store = useServerFilesStore.getState()
     store.selectServer(serverId)
     if (!store.sessions[serverId]) {
-      void connectServer(serverId)
+      void connectServerThroughVpn(serverId, askVpnGate)
     }
   }
 
@@ -93,7 +96,7 @@ function ServerFilesPageBody(): React.JSX.Element {
             const reconnect = useServerFilesStore.getState().sessions[profile.id] !== undefined
             select(profile.id)
             if (reconnect) {
-              void connectServer(profile.id)
+              void connectServerThroughVpn(profile.id, askVpnGate)
             }
           })
         }}
