@@ -5,10 +5,12 @@
 //
 // --build runs build-mac-local-arm64.mjs first, so the status bar goes straight from the build bar
 // to "restarting". Like the official updater's ShipIt step, the installed bundle is only replaced
-// after the old process has exited. The restart half detaches because this usually runs inside an
-// Orca terminal; it logs to .git/orca-reinstall.log.
+// after the old process has exited. The restart half runs as a one-shot launchd job because this
+// usually runs inside an Orca terminal, and a quitting Orca ends every process its terminals
+// started, detached ones included. It logs to .git/orca-reinstall.log.
 import { execFileSync, spawn } from 'node:child_process'
-import { existsSync, openSync, renameSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { gitCommonDir, markRestartDone, markRestarting } from './build-progress.mjs'
 
@@ -18,6 +20,7 @@ const INSTALLED_EXE = `${INSTALLED_APP}/Contents/MacOS/Orca`
 const BUILT_APP = path.join(repoRoot, 'dist', 'mac-arm64', 'Orca.app')
 const LOG_FILE = 'orca-reinstall.log'
 const DETACHED_FLAG = '--detached-restart'
+const JOB_LABEL = 'local.orca.reinstall'
 // Why: Orca polls the progress file every 2 s, so quitting at once would hide the notice.
 const NOTICE_MS = 5_000
 const QUIT_HINT_MS = 15_000
@@ -41,6 +44,54 @@ function runningOrcaPid() {
     }
   }
   return null
+}
+
+const launchdDomain = () => `gui/${process.getuid()}`
+
+const xml = (text) => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** Runs the restart half once under launchd, outside the Orca terminal this was started from. */
+function submitRestartJob(oldPid, logPath) {
+  try {
+    // A job an earlier run left loaded would make bootstrap fail.
+    execFileSync('launchctl', ['bootout', `${launchdDomain()}/${JOB_LABEL}`], { stdio: 'ignore' })
+  } catch {
+    // Nothing was loaded.
+  }
+  const jobDir = mkdtempSync(path.join(tmpdir(), 'orca-reinstall-'))
+  const plistPath = path.join(jobDir, `${JOB_LABEL}.plist`)
+  const args = [process.execPath, import.meta.filename, DETACHED_FLAG, String(oldPid), jobDir]
+  writeFileSync(
+    plistPath,
+    `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>${JOB_LABEL}</string>
+  <key>ProgramArguments</key>
+  <array>${args.map((arg) => `<string>${xml(arg)}</string>`).join('')}</array>
+  <key>WorkingDirectory</key><string>${xml(repoRoot)}</string>
+  <key>EnvironmentVariables</key>
+  <dict><key>PATH</key><string>${xml(process.env.PATH ?? '/usr/bin:/bin:/usr/sbin:/sbin')}</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><false/>
+  <key>AbandonProcessGroup</key><true/>
+  <key>StandardOutPath</key><string>${xml(logPath)}</string>
+  <key>StandardErrorPath</key><string>${xml(logPath)}</string>
+</dict>
+</plist>
+`
+  )
+  execFileSync('launchctl', ['bootstrap', launchdDomain(), plistPath])
+}
+
+/** Unloads the finished job and deletes its plist once this process has exited. */
+function retireRestartJob(jobDir) {
+  if (!jobDir) {
+    return
+  }
+  const script = `sleep 1; rm -rf "$0"; launchctl bootout ${launchdDomain()}/${JOB_LABEL}`
+  spawn('/bin/sh', ['-c', script, jobDir], { detached: true, stdio: 'ignore' }).unref()
 }
 
 function isAlive(pid) {
@@ -102,8 +153,7 @@ async function restart(oldPid) {
   while (isAlive(oldPid)) {
     const waited = Date.now() - quitAt
     if (waited > QUIT_TIMEOUT_MS) {
-      log('Orca never exited; the installed app was left untouched.')
-      process.exit(2)
+      throw new Error('Orca never exited; the installed app was left untouched.')
     }
     if (!hinted && waited > QUIT_HINT_MS) {
       hinted = true
@@ -137,22 +187,21 @@ function start() {
     fail(`Orca is not running from ${INSTALLED_APP}; nothing was changed.`)
   }
   const logPath = path.join(gitCommonDir(repoRoot), LOG_FILE)
-  const output = openSync(logPath, 'a')
-  const child = spawn(process.execPath, [import.meta.filename, DETACHED_FLAG, String(oldPid)], {
-    cwd: repoRoot,
-    detached: true,
-    stdio: ['ignore', output, output]
-  })
-  child.unref()
-  log(`Restarting Orca (pid ${oldPid}) in the background; log: ${logPath}`)
+  submitRestartJob(oldPid, logPath)
+  log(`Restarting Orca (pid ${oldPid}) through launchd; log: ${logPath}`)
 }
 
 const detachedIndex = process.argv.indexOf(DETACHED_FLAG)
 if (detachedIndex === -1) {
   start()
 } else {
-  restart(Number(process.argv[detachedIndex + 1])).catch((error) => {
-    log(`failed: ${error instanceof Error ? error.message : String(error)}`)
-    process.exit(1)
-  })
+  const jobDir = process.argv[detachedIndex + 2]
+  restart(Number(process.argv[detachedIndex + 1])).then(
+    () => retireRestartJob(jobDir),
+    (error) => {
+      log(`failed: ${error instanceof Error ? error.message : String(error)}`)
+      retireRestartJob(jobDir)
+      process.exitCode = 1
+    }
+  )
 }
