@@ -6,6 +6,7 @@ import { useServerFilesStore } from './server-files-store'
 import { useServerVpnStore } from './server-files-vpn-store'
 import { ServerListPanel } from './ServerListPanel'
 import { ServerVpnDialog } from './ServerVpnDialog'
+import { ServerVpnGateDialog } from './ServerVpnGateDialog'
 
 const NOW = Date.UTC(2026, 11, 1, 8, 0)
 
@@ -167,5 +168,25 @@ export const settingsIpv6Allowed = defineFixture({
     <ServerFilesPromptsProvider>
       <ServerVpnDialog open onOpenChange={() => {}} />
     </ServerFilesPromptsProvider>
+  )
+})
+
+export const gateOff = defineFixture({
+  width: 700,
+  render: () => (
+    <ServerVpnGateDialog
+      request={{ serverLabel: 'client-shop', reason: 'vpn-off' }}
+      onSettle={() => {}}
+    />
+  )
+})
+
+export const gateNotApplied = defineFixture({
+  width: 700,
+  render: () => (
+    <ServerVpnGateDialog
+      request={{ serverLabel: 'client-shop', reason: 'not-applied' }}
+      onSettle={() => {}}
+    />
   )
 })

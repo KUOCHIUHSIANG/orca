@@ -20451,7 +20451,8 @@
           "gitHost": "（Git 服務，不是伺服器）",
           "templatesOneLine": "指令只能是一行。像 mysql 這種會進入自己提示字元的程式，改用執行完就離開的寫法：",
           "templatesPasswordFlag": "mysql 的 -p 會詢問 MySQL 密碼，沒有密碼就直接按 Enter。拿掉 -p 只適用於 root 沒有密碼的伺服器，有密碼的會出現 Access denied。",
-          "templateNoPassword": "沒有 -p：只適用於 MySQL root 沒有密碼的伺服器，其他伺服器會出現 Access denied。"
+          "templateNoPassword": "沒有 -p：只適用於 MySQL root 沒有密碼的伺服器，其他伺服器會出現 Access denied。",
+          "userEmptyHint": "留空時會用這臺 Mac 的帳號「{{value0}}」登入。如果伺服器上的帳號不同（例如 FileZilla 裡填的使用者），請填在這裡。"
         },
         "templates": {
           "stop": "停止服務",
@@ -20469,7 +20470,8 @@
           "split": "分割檢視",
           "settings": "連線設定",
           "disconnect": "中斷連線",
-          "connect": "連線"
+          "connect": "連線",
+          "cancelConnect": "取消連線"
         },
         "conflict": {
           "newer": "只覆蓋較新的",
@@ -20651,7 +20653,13 @@
           "ipv6BypassHint": "VPN 只處理 IPv4。在有 IPv6 的網路（例如手機 5G 熱點）上，程式可能直接用 IPv6 連到這個主機而不經過 VPN，對方看到的會是你自己的 IP，而不是公司的。如果因此被擋，可以暫時到「系統設定 › 網路 › Wi-Fi › 詳細資訊 › TCP/IP」把「設定 IPv6」改成「僅限本機連結」。",
           "resolving": "解析中…",
           "blockIpv6Title": "連線時停用 IPv6（建議）",
-          "blockIpv6Note": "VPN 只處理 IPv4。連線期間這臺 Mac 只用 IPv4，同時有 IPv6 的網站就無法繞過 VPN。其他網站和程式照常運作，只是改走 IPv4；中斷連線後 IPv6 就會恢復。"
+          "blockIpv6Note": "VPN 只處理 IPv4。連線期間這臺 Mac 只用 IPv4，同時有 IPv6 的網站就無法繞過 VPN。其他網站和程式照常運作，只是改走 IPv4；中斷連線後 IPv6 就會恢復。",
+          "gateTitle": "「{{value0}}」要走公司 VPN",
+          "gateOff": "這臺伺服器設定為經過公司 VPN 連線，但 VPN 目前沒有連線。直接連線可能會被伺服器擋下。",
+          "gateNotApplied": "VPN 是在這臺伺服器加入清單之前連線的，所以它目前還沒有經過 VPN。重新連線 VPN 會讓正在經過 VPN 的連線中斷幾秒。",
+          "gateDirect": "仍然直接連線",
+          "gateConnect": "連線 VPN 後繼續",
+          "gateReconnect": "重新連線 VPN 後繼續"
         }
       }
     },

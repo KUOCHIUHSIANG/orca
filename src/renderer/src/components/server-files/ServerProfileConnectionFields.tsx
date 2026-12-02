@@ -12,6 +12,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { SshConfigHostSummary } from '../../../../shared/remote-runtime/ssh/ssh-types'
 import type { ServerAuthMethod, ServerProfile } from '../../../../shared/server-files-types'
 
@@ -49,7 +50,16 @@ export function ServerProfileConnectionFields(props: {
   canSavePasswords: boolean
 }): React.JSX.Element {
   const { draft, onChange, password, onPasswordChange } = props
+  const t = useTranslate()
   const [hosts, setHosts] = useState<SshConfigHostSummary[]>([])
+  const [localUser, setLocalUser] = useState('')
+  useEffect(() => {
+    void window.api.serverFiles.localDefaults().then((result) => {
+      if (result.ok) {
+        setLocalUser(result.value.userName)
+      }
+    })
+  }, [])
   useEffect(() => {
     void window.api.ssh
       .listConfigHosts({ refresh: true })
@@ -160,51 +170,66 @@ export function ServerProfileConnectionFields(props: {
           ) : null}
         </Field>
       ) : (
-        <div className="grid grid-cols-[1fr_6rem_10rem] gap-3">
-          <Field
-            id="server-files-host"
-            label={translate('auto.components.serverFiles.profile.host', 'Host')}
-          >
-            <Input
+        <div className="space-y-1.5">
+          <div className="grid grid-cols-[1fr_6rem_10rem] gap-3">
+            <Field
               id="server-files-host"
-              value={endpoint.host}
-              onChange={(e) =>
-                onChange({ ...draft, endpoint: { ...endpoint, host: e.target.value.trim() } })
-              }
-            />
-          </Field>
-          <Field
-            id="server-files-port"
-            label={translate('auto.components.serverFiles.profile.port', 'Port')}
-          >
-            <Input
+              label={translate('auto.components.serverFiles.profile.host', 'Host')}
+            >
+              <Input
+                id="server-files-host"
+                value={endpoint.host}
+                onChange={(e) =>
+                  onChange({ ...draft, endpoint: { ...endpoint, host: e.target.value.trim() } })
+                }
+              />
+            </Field>
+            <Field
               id="server-files-port"
-              inputMode="numeric"
-              placeholder={String(DEFAULT_SSH_PORT)}
-              value={portText}
-              onChange={(e) => {
-                const digits = e.target.value.replace(/\D/g, '').slice(0, 5)
-                setPortText(digits)
-                onChange({
-                  ...draft,
-                  endpoint: { ...endpoint, port: digits === '' ? DEFAULT_SSH_PORT : Number(digits) }
-                })
-              }}
-            />
-          </Field>
-          <Field
-            id="server-files-user"
-            label={translate('auto.components.serverFiles.profile.user', 'Account')}
-          >
-            <Input
+              label={translate('auto.components.serverFiles.profile.port', 'Port')}
+            >
+              <Input
+                id="server-files-port"
+                inputMode="numeric"
+                placeholder={String(DEFAULT_SSH_PORT)}
+                value={portText}
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/\D/g, '').slice(0, 5)
+                  setPortText(digits)
+                  onChange({
+                    ...draft,
+                    endpoint: {
+                      ...endpoint,
+                      port: digits === '' ? DEFAULT_SSH_PORT : Number(digits)
+                    }
+                  })
+                }}
+              />
+            </Field>
+            <Field
               id="server-files-user"
-              value={endpoint.username}
+              label={translate('auto.components.serverFiles.profile.user', 'Account')}
+            >
+              <Input
+                id="server-files-user"
+                value={endpoint.username}
+                placeholder={localUser}
 
-              onChange={(e) =>
-                onChange({ ...draft, endpoint: { ...endpoint, username: e.target.value.trim() } })
-              }
-            />
-          </Field>
+                onChange={(e) =>
+                  onChange({ ...draft, endpoint: { ...endpoint, username: e.target.value.trim() } })
+                }
+              />
+            </Field>
+          </div>
+          {endpoint.username === '' && localUser ? (
+            <p className="text-xs text-muted-foreground">
+              {t(
+                'auto.components.serverFiles.profile.userEmptyHint',
+                'Left empty, this Mac’s account name “{{value0}}” is used to sign in. If the server account is different, such as the user filled in FileZilla, enter it here.',
+                { value0: localUser }
+              )}
+            </p>
+          ) : null}
         </div>
       )}
       <div className="space-y-2">
