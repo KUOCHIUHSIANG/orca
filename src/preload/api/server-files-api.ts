@@ -13,6 +13,12 @@ import type {
   TransferExecuteRequest,
   TransferPlan
 } from '../../shared/server-files-types'
+import type {
+  VpnRouteEntry,
+  VpnSettings,
+  VpnState,
+  VpnStatus
+} from '../../shared/server-files-vpn-types'
 
 type Result<T> = Promise<ServerFilesResult<T>>
 
@@ -61,4 +67,14 @@ export type ServerFilesApi = {
   /** Local path of a file dropped from Finder or Explorer. */
   getPathForFile: (file: File) => string
   onProgress: (callback: (progress: JobProgress) => void) => () => void
+  vpnState: () => Result<VpnState>
+  vpnSaveSettings: (settings: VpnSettings) => Result<VpnState>
+  /** Resolves an unsaved list, for the settings dialog. */
+  vpnPreview: (settings: VpnSettings) => Result<VpnRouteEntry[]>
+  vpnImportProfile: () => Result<VpnState>
+  vpnRemoveProfile: () => Result<VpnState>
+  /** `prompt` is the text of the macOS password dialog. */
+  vpnConnect: (args: { prompt: string }) => Result<VpnState>
+  vpnDisconnect: (args: { prompt: string }) => Result<VpnState>
+  onVpnStatus: (callback: (status: VpnStatus) => void) => () => void
 }
