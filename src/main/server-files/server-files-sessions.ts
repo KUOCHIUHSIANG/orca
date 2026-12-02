@@ -39,6 +39,8 @@ const DEFAULT_IDLE_MS = 5 * 60_000
 export class ServerFilesSessions {
   private readonly sessions = new Map<string, Session>()
   private readonly opening = new Map<string, Promise<Session>>()
+  /** Connections still signing in, so a disconnect can stop them too. */
+  private readonly signingIn = new Map<string, ServerFilesConnection>()
   private readonly idleMs: number
 
   constructor(private readonly deps: ServerFilesSessionDeps) {
@@ -137,6 +139,13 @@ export class ServerFilesSessions {
   }
 
   async disconnect(serverId: string): Promise<void> {
+    const signingIn = this.signingIn.get(serverId)
+    if (signingIn) {
+      this.signingIn.delete(serverId)
+      // A connect right after this starts afresh instead of joining the cancelled attempt.
+      this.opening.delete(serverId)
+      await signingIn.disconnect().catch(() => undefined)
+    }
     const session = this.sessions.get(serverId)
     this.sessions.delete(serverId)
     if (!session) {
@@ -163,7 +172,11 @@ export class ServerFilesSessions {
     if (pending) {
       return pending
     }
-    const opening = this.connect(serverId).finally(() => this.opening.delete(serverId))
+    const opening = this.connect(serverId).finally(() => {
+      if (this.opening.get(serverId) === opening) {
+        this.opening.delete(serverId)
+      }
+    })
     this.opening.set(serverId, opening)
     return opening
   }
@@ -171,7 +184,20 @@ export class ServerFilesSessions {
   private async connect(serverId: string): Promise<Session> {
     const profile = this.requireProfile(serverId)
     const connection = this.deps.createConnection(profile)
-    await connection.connect()
+    this.signingIn.set(serverId, connection)
+    const signedIn = await connection.connect().then(
+      () => null,
+      (error: unknown) => ({ error })
+    )
+    if (this.signingIn.get(serverId) !== connection) {
+      // Cancelled while signing in: a sign-in that still finished must not become a session.
+      await connection.disconnect().catch(() => undefined)
+      fail('cancelled', 'The connection was cancelled')
+    }
+    this.signingIn.delete(serverId)
+    if (signedIn) {
+      throw signedIn.error
+    }
     if (connection.usesSystemSshTransport()) {
       await connection.disconnect().catch(() => undefined)
       fail(

@@ -96,6 +96,10 @@ export async function connectServer(serverId: string): Promise<void> {
   const store = useServerFilesStore.getState()
   store.setSession(serverId, { status: 'connecting' })
   const result = await window.api.serverFiles.connect({ serverId })
+  if (useServerFilesStore.getState().sessions[serverId]?.status !== 'connecting') {
+    // Cancelled while connecting: disconnectServer already cleared the session.
+    return
+  }
   if (!result.ok) {
     useServerFilesStore.getState().setSession(serverId, { status: 'error', error: result.error })
     return
