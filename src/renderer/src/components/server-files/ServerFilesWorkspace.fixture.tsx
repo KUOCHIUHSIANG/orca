@@ -7,6 +7,7 @@ import type {
 import { ServerFilesPromptsProvider } from './ServerFilesPrompts'
 import { useServerJobsStore } from './server-files-jobs-store'
 import { useServerFilesStore } from './server-files-store'
+import { useServerVpnStore } from './server-files-vpn-store'
 import { ServerListPanel } from './ServerListPanel'
 import { TemplatesFields } from './ServerProfileListFields'
 import { toProfile } from './server-files-store'
@@ -103,6 +104,12 @@ function pane(listing: RemoteDirectoryState, selected: string[] = [], highlighte
 export const workspace = defineFixture({
   width: 1280,
   setup: () => {
+    // The VPN panel stays hidden until its state loads; this fixture is about the file panes.
+    Reflect.set(window.api, 'serverFiles', {
+      vpnState: () => new Promise(() => {}),
+      onVpnStatus: () => () => {}
+    })
+    useServerVpnStore.setState({ state: null, busy: false })
     useServerFilesStore.setState({
       profiles: [profile],
       selectedServerId: 'prod',

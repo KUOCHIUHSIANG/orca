@@ -1,5 +1,6 @@
 import { ipcRenderer, webUtils } from 'electron'
 import type { JobProgress } from '../../shared/server-files-types'
+import type { VpnStatus } from '../../shared/server-files-vpn-types'
 import type { ServerFilesApi } from './server-files-api'
 
 export const serverFilesApi: ServerFilesApi = {
@@ -32,6 +33,21 @@ export const serverFilesApi: ServerFilesApi = {
     ipcRenderer.on('serverFiles:progress', listener)
     return () => {
       ipcRenderer.removeListener('serverFiles:progress', listener)
+    }
+  },
+  vpnState: () => ipcRenderer.invoke('serverFiles:vpnState'),
+  vpnSaveSettings: (settings) => ipcRenderer.invoke('serverFiles:vpnSaveSettings', settings),
+  vpnPreview: (settings) => ipcRenderer.invoke('serverFiles:vpnPreview', settings),
+  vpnImportProfile: () => ipcRenderer.invoke('serverFiles:vpnImportProfile'),
+  vpnRemoveProfile: () => ipcRenderer.invoke('serverFiles:vpnRemoveProfile'),
+  vpnConnect: (args) => ipcRenderer.invoke('serverFiles:vpnConnect', args),
+  vpnDisconnect: (args) => ipcRenderer.invoke('serverFiles:vpnDisconnect', args),
+  onVpnStatus: (callback) => {
+    const listener = (_event: Electron.IpcRendererEvent, status: VpnStatus): void =>
+      callback(status)
+    ipcRenderer.on('serverFiles:vpnStatus', listener)
+    return () => {
+      ipcRenderer.removeListener('serverFiles:vpnStatus', listener)
     }
   }
 }

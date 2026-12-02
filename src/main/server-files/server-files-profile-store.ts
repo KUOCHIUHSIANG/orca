@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, readFileSync, unlinkSync } from 'node:fs'
+import { readFile } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { writeCredentialFileAtomic } from '../credentials/integration-credential-file'
@@ -40,24 +41,46 @@ function normalizeProfile(profile: ServerProfile): ServerProfile {
   }
 }
 
-export function listServerProfiles(): ServerProfile[] {
-  if (cachedProfiles) {
-    return cachedProfiles
-  }
-  let profiles: ServerProfile[] = []
+function parseProfiles(text: string): ServerProfile[] {
   try {
-    const parsed: unknown = JSON.parse(readFileSync(profilesPath(), 'utf-8'))
+    const parsed: unknown = JSON.parse(text)
     const list =
       typeof parsed === 'object' && parsed !== null && 'profiles' in parsed ? parsed.profiles : []
-    profiles = (Array.isArray(list) ? list : []).flatMap((entry: unknown) => {
+    return (Array.isArray(list) ? list : []).flatMap((entry: unknown) => {
       const result = ServerProfileSchema.safeParse(entry)
       return result.success ? [normalizeProfile(result.data)] : []
     })
   } catch {
     // A missing or unreadable file reads as no servers yet.
+    return []
   }
-  cachedProfiles = profiles
-  return profiles
+}
+
+export function listServerProfiles(): ServerProfile[] {
+  if (!cachedProfiles) {
+    let text = ''
+    try {
+      text = readFileSync(profilesPath(), 'utf-8')
+    } catch {
+      // Missing file: no servers yet.
+    }
+    cachedProfiles = parseProfiles(text)
+  }
+  return cachedProfiles
+}
+
+/** As listServerProfiles, without blocking the main process on the first read. */
+export async function readServerProfiles(): Promise<ServerProfile[]> {
+  if (!cachedProfiles) {
+    let text = ''
+    try {
+      text = await readFile(profilesPath(), 'utf-8')
+    } catch {
+      // Missing file: no servers yet.
+    }
+    cachedProfiles ??= parseProfiles(text)
+  }
+  return cachedProfiles
 }
 
 export function getServerProfile(id: string): ServerProfile | null {
