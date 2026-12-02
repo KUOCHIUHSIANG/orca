@@ -43,11 +43,12 @@ function expandSteps(command) {
   })
 }
 
-// Why read build:mac's native helpers too: v1.4.256 moved their scripts and added process-footprint.
-// The helpers that build universal binaries take --single-arch; build-computer-macos ignores it.
-const nativeMacSteps = splitSteps(packageScripts['build:mac'])
-  .filter((step) => /^pnpm run build:[\w-]+-macos$/.test(step))
-  .map((step) => `${packageScripts[scriptName(step)]} --single-arch`)
+// Why every build:*-macos script instead of build:mac's steps: v1.4.256 moved their scripts and
+// v1.4.286 hid them behind build:native (adding menu-bar), so build:mac no longer lists them.
+// The helpers that build universal binaries take --single-arch; computer and menu-bar ignore it.
+const nativeMacSteps = Object.entries(packageScripts)
+  .filter(([name]) => /^build:[\w-]+-macos$/.test(name))
+  .map(([, body]) => `${body} --single-arch`)
 
 const steps = [
   // Why: build:mobile-web resolves React Native/Expo from mobile/'s own install; without that bundle
