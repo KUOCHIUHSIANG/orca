@@ -62,7 +62,7 @@ export type ServerFilesApi = {
     kind: 'files' | 'folders' | 'folder'
     defaultPath?: string
   }) => Result<string[]>
-  localDefaults: () => Result<{ downloadsDir: string }>
+  localDefaults: () => Result<{ downloadsDir: string; userName: string }>
   showInFolder: (args: { path: string }) => Result<void>
   /** Local path of a file dropped from Finder or Explorer. */
   getPathForFile: (file: File) => string

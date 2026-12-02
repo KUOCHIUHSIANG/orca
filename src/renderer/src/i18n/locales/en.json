@@ -21593,7 +21593,8 @@
           "gitHost": " (Git service, not a server)",
           "templatesOneLine": "One line only. For programs that open their own prompt, such as mysql, use the form that runs and exits:",
           "templatesPasswordFlag": "mysql -p asks for the MySQL password; if it is empty, just press Enter. Without -p the command only works where root has no password; servers with one answer Access denied.",
-          "templateNoPassword": "No -p: this only works on servers where MySQL root has no password; elsewhere it fails with Access denied."
+          "templateNoPassword": "No -p: this only works on servers where MySQL root has no password; elsewhere it fails with Access denied.",
+          "userEmptyHint": "Left empty, this Mac’s account name “{{value0}}” is used to sign in. If the server account is different, such as the user filled in FileZilla, enter it here."
         },
         "templates": {
           "stop": "Stop service",
@@ -21611,7 +21612,8 @@
           "split": "Split view",
           "settings": "Connection settings",
           "disconnect": "Disconnect",
-          "connect": "Connect"
+          "connect": "Connect",
+          "cancelConnect": "Cancel connecting"
         },
         "conflict": {
           "newer": "Overwrite only newer",
@@ -21793,7 +21795,13 @@
           "ipv6BypassHint": "The VPN only carries IPv4. On networks with IPv6, such as a 5G hotspot, apps may reach this host over IPv6 and skip the VPN, so it sees your own IP instead of the company’s. If that gets you blocked, set Configure IPv6 to Link-local only in System Settings › Network › Wi-Fi › Details › TCP/IP for a while.",
           "resolving": "Resolving…",
           "blockIpv6Title": "Turn off IPv6 while connected (recommended)",
-          "blockIpv6Note": "The VPN only carries IPv4. While it is connected this Mac uses IPv4 only, so sites that also have IPv6 cannot be reached around the VPN. Everything else keeps working over IPv4, and IPv6 comes back when you disconnect."
+          "blockIpv6Note": "The VPN only carries IPv4. While it is connected this Mac uses IPv4 only, so sites that also have IPv6 cannot be reached around the VPN. Everything else keeps working over IPv4, and IPv6 comes back when you disconnect.",
+          "gateTitle": "{{value0}} goes through the VPN",
+          "gateOff": "This server is set to connect through the company VPN, but the VPN is not connected. The server may refuse a direct connection.",
+          "gateNotApplied": "The VPN was connected before this server joined its list, so the server does not go through it yet. Reconnecting the VPN interrupts connections that use it for a few seconds.",
+          "gateDirect": "Connect directly",
+          "gateConnect": "Connect the VPN and continue",
+          "gateReconnect": "Reconnect the VPN and continue"
         }
       }
     },
