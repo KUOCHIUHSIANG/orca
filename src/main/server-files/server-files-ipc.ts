@@ -36,6 +36,7 @@ import * as schemas from './server-files-schemas'
 import { ServerFilesSessions } from './server-files-sessions'
 import { sftpMkdir, sftpRename, type ServerSftp } from './server-files-sftp'
 import { buildServerTerminalCommand } from './server-files-terminal-command'
+import { registerServerFilesVpnHandlers } from './server-files-vpn-ipc'
 import {
   draftUpload,
   runUpload,
@@ -297,4 +298,5 @@ export function registerServerFilesHandlers(): void {
   registerRemoveAndCopyHandlers()
   registerTerminalHandlers()
   registerServerFilesLocalHandlers()
+  registerServerFilesVpnHandlers()
 }
