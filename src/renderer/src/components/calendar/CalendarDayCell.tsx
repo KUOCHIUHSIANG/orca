@@ -1,6 +1,8 @@
+import { useEffect, useRef } from 'react'
 import { cn } from '@/lib/class-names'
 import type { TaiwanCalendarDay } from '../../../../shared/taiwan-holiday-types'
 import { describeCalendarDay } from './calendar-day-off'
+import './calendar-date-flash.css'
 
 /** One background cell of a week row: date number, Taiwan holiday label, and day-off shading. */
 export function CalendarDayCell(props: {
@@ -11,11 +13,19 @@ export function CalendarDayCell(props: {
   /** Alternate weeks get a faint band so multi-day bars read as belonging to their row. */
   striped: boolean
   holidays: readonly TaiwanCalendarDay[]
+  /** Pulses the date amber, e.g. after the Today button jumps here. */
+  flashing?: boolean
 }): React.JSX.Element {
   const { holidayOff, makeupWorkday, dayOff, label } = describeCalendarDay(
     props.column,
     props.holidays
   )
+  const dateRef = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    if (props.flashing) {
+      dateRef.current?.scrollIntoView({ block: 'nearest' })
+    }
+  }, [props.flashing])
   return (
     <div
       data-day-off={holidayOff ? 'holiday' : dayOff ? 'weekend' : undefined}
@@ -32,6 +42,9 @@ export function CalendarDayCell(props: {
       )}
     >
       <span
+        ref={dateRef}
+        data-calendar-date
+        data-flashing={props.flashing ? 'true' : undefined}
         className={cn(
           'inline-flex size-5 shrink-0 items-center justify-center rounded-full text-xs tabular-nums',
           // Why: days off read red, as on a printed Taiwan calendar; overdue red is on task titles.

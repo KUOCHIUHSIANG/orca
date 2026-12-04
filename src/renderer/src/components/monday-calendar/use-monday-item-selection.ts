@@ -5,9 +5,7 @@ import {
   type MondayCalendarSnapshot
 } from '../../../../shared/monday-calendar-types'
 import { monthCursorOfIso, toLocalIsoDate, type MonthCursor } from '../calendar/calendar-dates'
-
-// Matches monday-item-reveal.css: three 600 ms pulses.
-const FLASH_MS = 1_800
+import { useCalendarFlash } from '../calendar/use-calendar-flash'
 
 /** The month that shows a task: the shown one if the task touches it, else its month nearest today. */
 export function monthShowingItem(
@@ -53,7 +51,7 @@ export function useMondayItemSelection(args: {
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null)
   // Why: a task a notification revealed stays on the calendar while picked, whatever the filters say.
   const [pinnedItemId, setPinnedItemId] = useState<string | null>(null)
-  const [flashingItemId, setFlashingItemId] = useState<string | null>(null)
+  const [flashingItemId, setFlashingItemId] = useCalendarFlash<string>()
   const [pendingReveal, setPendingReveal] = useState<PendingReveal | null>(null)
 
   const items = useMemo(() => {
@@ -80,15 +78,7 @@ export function useMondayItemSelection(args: {
     if (!isDatedMondayItem(item)) {
       onRevealUndated()
     }
-  }, [cursor, onCursorChange, onRevealUndated, pendingReveal, snapshot, today])
-
-  useEffect(() => {
-    if (!flashingItemId) {
-      return
-    }
-    const timer = setTimeout(() => setFlashingItemId(null), FLASH_MS)
-    return () => clearTimeout(timer)
-  }, [flashingItemId])
+  }, [cursor, onCursorChange, onRevealUndated, pendingReveal, setFlashingItemId, snapshot, today])
 
   const selectItem = useCallback((itemId: string | null): void => {
     setSelectedItemId(itemId)
