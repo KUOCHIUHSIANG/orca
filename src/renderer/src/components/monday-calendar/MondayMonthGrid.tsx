@@ -21,6 +21,7 @@ function MondayWeekRow(props: {
   showOwnerNames: boolean
   selectedItemId: string | null
   flashingItemId: string | null
+  flashingDay: string | null
   onSelectItem: (itemId: string) => void
 }): React.JSX.Element {
   const { week } = props
@@ -36,6 +37,7 @@ function MondayWeekRow(props: {
             today={day === props.today}
             striped={props.striped}
             holidays={props.holidaysByDate.get(day) ?? NO_HOLIDAYS}
+            flashing={day === props.flashingDay}
           />
         ))}
       </div>
@@ -67,6 +69,7 @@ export function MondayMonthGrid(props: {
   selectedPersonIds: readonly string[] | null
   selectedItemId: string | null
   flashingItemId: string | null
+  flashingDay: string | null
   onSelectItem: (itemId: string) => void
 }): React.JSX.Element {
   const weeks = useMemo(
@@ -94,6 +97,7 @@ export function MondayMonthGrid(props: {
             showOwnerNames={showOwnerNames}
             selectedItemId={props.selectedItemId}
             flashingItemId={props.flashingItemId}
+            flashingDay={props.flashingDay}
             onSelectItem={props.onSelectItem}
           />
         ))}

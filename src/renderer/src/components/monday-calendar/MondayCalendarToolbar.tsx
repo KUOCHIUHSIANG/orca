@@ -9,7 +9,7 @@ import type { MondayBoardSummary, MondayPerson } from '../../../../shared/monday
 import { CalendarSourceFilter } from '../calendar/CalendarSourceFilter'
 import { CalendarIconAction } from '../calendar/CalendarIconAction'
 import { MondayPeopleFilter } from './MondayPeopleFilter'
-import { monthCursorOf, shiftMonth, type MonthCursor } from '../calendar/calendar-dates'
+import { shiftMonth, type MonthCursor } from '../calendar/calendar-dates'
 
 function useMinuteTick(): number {
   const [now, setNow] = useState(() => Date.now())
@@ -23,6 +23,7 @@ function useMinuteTick(): number {
 export function MondayCalendarToolbar(props: {
   cursor: MonthCursor
   onCursorChange: (cursor: MonthCursor) => void
+  onShowToday: () => void
   boards: readonly MondayBoardSummary[]
   selectedBoardIds: readonly string[] | null
   onSelectedBoardIdsChange: (next: string[] | null) => void
@@ -61,12 +62,7 @@ export function MondayCalendarToolbar(props: {
         >
           <ChevronRight />
         </CalendarIconAction>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => props.onCursorChange(monthCursorOf(new Date()))}
-        >
+        <Button type="button" variant="outline" size="sm" onClick={props.onShowToday}>
           {translate('auto.components.mondayCalendar.toolbar.today', 'Today')}
         </Button>
       </div>

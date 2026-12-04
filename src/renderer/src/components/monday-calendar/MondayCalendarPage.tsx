@@ -25,6 +25,7 @@ import { MondaySettingsDialog } from './MondaySettingsDialog'
 import { useMondayCalendar } from './use-monday-calendar'
 import { useMondayItemSelection } from './use-monday-item-selection'
 import { useMondayDocs } from './use-monday-docs'
+import { useCalendarFlash } from '../calendar/use-calendar-flash'
 import { useTaiwanHolidays } from '../calendar/use-taiwan-holidays'
 import { DetachedPageHeaderAction } from '../detached-pages/DetachedPageHeaderAction'
 import { canDetachPages } from '../detached-pages/detached-page-location'
@@ -59,6 +60,7 @@ export default function MondayCalendarPage(): React.JSX.Element {
   const calendar = useMondayCalendar()
   const [cursor, setCursor] = useState(() => monthCursorOf(new Date()))
   const [today] = useState(() => toLocalIsoDate(new Date()))
+  const [flashingDay, setFlashingDay] = useCalendarFlash<string>()
   const [settingsOpen, setSettingsOpen] = useState(false)
   const { status, snapshot } = calendar
   const connected = status?.connected === true
@@ -156,6 +158,10 @@ export default function MondayCalendarPage(): React.JSX.Element {
           <MondayCalendarToolbar
             cursor={cursor}
             onCursorChange={setCursor}
+            onShowToday={() => {
+              setCursor(monthCursorOf(new Date()))
+              setFlashingDay(today)
+            }}
             boards={boards}
             selectedBoardIds={selectedBoardIds}
             onSelectedBoardIdsChange={(next) =>
@@ -211,6 +217,7 @@ export default function MondayCalendarPage(): React.JSX.Element {
             selectedItemId={selection.selectedItemId}
             onSelectedItemIdChange={selection.selectItem}
             flashingItemId={selection.flashingItemId}
+            flashingDay={flashingDay}
             holidaysByDate={holidaysByDate}
             peopleById={peopleById}
             selectedPersonIds={selectedPersonIds}
