@@ -19,6 +19,7 @@ export function MondayCalendarWorkspace(props: {
   selectedItemId: string | null
   onSelectedItemIdChange: (itemId: string | null) => void
   flashingItemId: string | null
+  flashingDay: string | null
   holidaysByDate: ReadonlyMap<string, readonly TaiwanCalendarDay[]>
   peopleById: ReadonlyMap<string, string>
   selectedPersonIds: readonly string[] | null
@@ -87,6 +88,7 @@ export function MondayCalendarWorkspace(props: {
           selectedPersonIds={props.selectedPersonIds}
           selectedItemId={selectedItem?.id ?? null}
           flashingItemId={props.flashingItemId}
+          flashingDay={props.flashingDay}
           onSelectItem={selectItem}
         />
       </div>

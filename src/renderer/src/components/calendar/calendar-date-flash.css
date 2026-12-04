@@ -1,0 +1,20 @@
+/* The date the Today button jumps to: amber pulses like a revealed task, then its usual circle
+   returns. */
+[data-calendar-date][data-flashing='true'] {
+  animation: calendar-date-flash 600ms ease-in-out 3;
+}
+
+@keyframes calendar-date-flash {
+  50% {
+    background-color: var(--color-amber-400);
+    color: var(--color-amber-950);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-calendar-date][data-flashing='true'] {
+    animation: none;
+    background-color: var(--color-amber-400);
+    color: var(--color-amber-950);
+  }
+}
