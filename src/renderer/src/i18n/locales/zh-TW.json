@@ -3050,6 +3050,8 @@
           "titleWithUnread": "通知，{{value0}} 條未讀",
           "unread": "未讀",
           "unreadCount": "{{value0}} 條未讀的 monday.com 通知",
+          "unreadShort": "{{value0}} 條未讀",
+          "sidebarTab": "Monday 通知",
           "someone": "有人",
           "mention": "{{value0}} 提到了你",
           "threadReply": "{{value0}} 在你參與的討論中回覆",

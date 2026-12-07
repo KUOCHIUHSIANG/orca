@@ -11,6 +11,7 @@ import {
   withDistinctPluginPanelNames
 } from '../plugin-panels/plugin-panel-activity-items'
 import { getDefaultRightSidebarActivityItems } from './right-sidebar-default-activity-items'
+import { useMondayUnreadCount } from '../../monday-calendar/use-monday-notifications'
 import {
   getPortsPanelOwnerKey,
   portsPanelHostForOwnerKey,
@@ -85,6 +86,7 @@ export function useRightSidebarActivityItems({
   const showsPeopleTab = useCanViewTeammates(bot)
   // The same read as Activity's count, so connector reads aren't repeated for the tab.
   const connectorsNeedingOwner = needs.filter((need) => need.kind === 'connector').length
+  const mondayUnread = useMondayUnreadCount()
   const hasChatWorkers = useFocusedChatWorkers(rightSidebarOpen && !isBot).workers.length > 0
   // Why the owner: a managed server's workspace names its server, not an SSH connection.
   const hasRemoteHost = useAppStore((s) =>
@@ -122,7 +124,8 @@ export function useRightSidebarActivityItems({
       showsHomeTab,
       needsYou,
       connectorsNeedingOwner,
-      showsPeopleTab
+      showsPeopleTab,
+      mondayUnread
     })
     return [
       ...builtInItems,
@@ -149,6 +152,7 @@ export function useRightSidebarActivityItems({
     needsYou,
     connectorsNeedingOwner,
     showsPeopleTab,
+    mondayUnread,
     languageRevision,
     t
   ])

@@ -4551,6 +4551,8 @@
           "titleWithUnread": "Notifications, {{value0}} unread",
           "unread": "Unread",
           "unreadCount": "{{value0}} unread monday.com notifications",
+          "unreadShort": "{{value0}} unread",
+          "sidebarTab": "Monday notifications",
           "someone": "Someone",
           "mention": "{{value0}} mentioned you",
           "threadReply": "{{value0}} replied in a thread you joined",

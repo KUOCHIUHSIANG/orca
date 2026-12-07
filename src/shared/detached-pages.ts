@@ -118,7 +118,7 @@ export function isMainWindowCall(value: unknown): value is MainWindowCall {
 }
 
 /** Events every Orca window applies, so views of the same data stay in step across windows. */
-export const DETACHED_PAGES_BROADCAST_TOPICS = ['todo-task'] as const
+export const DETACHED_PAGES_BROADCAST_TOPICS = ['todo-task', 'monday-page'] as const
 
 export type DetachedPagesBroadcastTopic = (typeof DETACHED_PAGES_BROADCAST_TOPICS)[number]
 

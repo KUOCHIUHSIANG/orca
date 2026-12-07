@@ -3,12 +3,10 @@ import { CalendarDays, FileText, LoaderCircle } from 'lucide-react'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
-import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
 import type {
   MondayBoardDisplaySettings,
   MondayPageTab
 } from '../../../../shared/monday-calendar-types'
-import type { MondayNotification } from '../../../../shared/monday-notification-types'
 import {
   effectiveBoardSelection,
   filterMondayItems,
@@ -24,11 +22,15 @@ import { MondayNotificationsButton } from './MondayNotificationsButton'
 import { MondaySettingsDialog } from './MondaySettingsDialog'
 import { useMondayCalendar } from './use-monday-calendar'
 import { useMondayItemSelection } from './use-monday-item-selection'
+import {
+  openMondayTaskWindow,
+  useMondayPageRequests,
+  type MondayNotificationTarget
+} from './monday-page-requests'
 import { useMondayDocs } from './use-monday-docs'
 import { useCalendarFlash } from '../calendar/use-calendar-flash'
 import { useTaiwanHolidays } from '../calendar/use-taiwan-holidays'
 import { DetachedPageHeaderAction } from '../detached-pages/DetachedPageHeaderAction'
-import { canDetachPages } from '../detached-pages/detached-page-location'
 
 const EMPTY_BOARD_SETTINGS: MondayBoardDisplaySettings = {}
 
@@ -115,29 +117,29 @@ export default function MondayCalendarPage(): React.JSX.Element {
     onRevealUndated: expandUndated
   })
 
-  const openNotificationInOrcaBrowser = (notification: MondayNotification): void => {
-    if (!canDetachPages()) {
-      openAppHttpLink(notification.url)
-      return
-    }
+  const openNotificationInOrcaBrowser = (target: MondayNotificationTarget): void => {
     // Why: the task window follows the calendar's pick, which would pull it off the comment.
     selection.selectItem(null)
-    void window.api.detachedPages.showMondayTask(
-      {
-        item: { id: notification.itemId, name: notification.itemName ?? '', url: notification.url },
-        ownerNames: []
-      },
-      { open: true }
-    )
+    openMondayTaskWindow(target)
   }
 
   // Tasks off the subscribed boards aren't on the calendar, so they open in the Orca browser instead.
-  const revealNotification = (notification: MondayNotification): void => {
+  const revealNotification = (target: MondayNotificationTarget): void => {
     if (tab !== 'calendar') {
       updatePreferences({ activeTab: 'calendar' })
     }
-    selection.reveal(notification.itemId, () => openNotificationInOrcaBrowser(notification))
+    selection.reveal(target.itemId, () => openNotificationInOrcaBrowser(target))
   }
+
+  useMondayPageRequests(status !== null, (request) => {
+    if (request.type === 'reveal') {
+      revealNotification(request.target)
+    } else if (request.type === 'open-in-orca-browser') {
+      openNotificationInOrcaBrowser(request.target)
+    } else {
+      setSettingsOpen(true)
+    }
+  })
 
   return (
     <main className="relative flex h-full min-h-0 flex-1 flex-col bg-background pt-4 text-foreground">

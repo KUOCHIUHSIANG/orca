@@ -13,9 +13,13 @@ function publish(next: MondayNotificationsState): void {
   }
 }
 
+// Web clients have no local main process polling monday.com.
+function canWatchNotifications(): boolean {
+  return typeof window.api?.monday?.onNotificationsChanged === 'function'
+}
+
 function start(): void {
-  // Web clients have no local main process polling monday.com.
-  if (started || typeof window.api?.monday?.onNotificationsChanged !== 'function') {
+  if (started || !canWatchNotifications()) {
     return
   }
   started = true
@@ -39,4 +43,10 @@ function subscribe(listener: () => void): () => void {
 
 export function useMondayNotifications(): MondayNotificationsState | null {
   return useSyncExternalStore(subscribe, () => current)
+}
+
+/** The right sidebar tab's badge; null hides the tab where nothing polls monday.com. */
+export function useMondayUnreadCount(): number | null {
+  const state = useMondayNotifications()
+  return canWatchNotifications() ? (state?.unreadCount ?? 0) : null
 }
