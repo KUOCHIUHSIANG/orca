@@ -58,6 +58,13 @@ export function openMondayTaskWindow(target: MondayNotificationTarget): void {
   )
 }
 
+// Why outside the hook: React Compiler folded this read-then-clear inside the effect into a null read.
+function takePendingRequest(): MondayPageRequest | null {
+  const request = pendingRequest
+  pendingRequest = null
+  return request
+}
+
 function deliverToPage(request: MondayPageRequest): void {
   if (pageHandler) {
     pageHandler(request)
@@ -80,10 +87,9 @@ export function useMondayPageRequests(
       return
     }
     pageHandler = (request) => onRequest(request)
-    if (pendingRequest) {
-      const request = pendingRequest
-      pendingRequest = null
-      pageHandler(request)
+    const waiting = takePendingRequest()
+    if (waiting) {
+      pageHandler(waiting)
     }
     return () => {
       pageHandler = null
