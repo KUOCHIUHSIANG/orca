@@ -11,6 +11,7 @@ import {
   withDistinctPluginPanelNames
 } from '../plugin-panels/plugin-panel-activity-items'
 import { getDefaultRightSidebarActivityItems } from './right-sidebar-default-activity-items'
+import { useMondayUnreadCount } from '../../monday-calendar/use-monday-notifications'
 import {
   getPortsPanelOwnerKey,
   portsPanelHostForOwnerKey,
@@ -91,6 +92,7 @@ export function useRightSidebarActivityItems({
   const showsPeopleTab = useCanViewTeammates(bot)
   // The same read as Activity's count, so connector reads aren't repeated for the tab.
   const connectorsNeedingOwner = needs.filter((need) => need.kind === 'connector').length
+  const mondayUnread = useMondayUnreadCount()
   // Creation shows neither the prior chat's workers nor polls for them.
   const hasChatWorkers =
     useFocusedChatWorkers(rightSidebarOpen && !isBot && !creatingWorktree).workers.length > 0 &&
@@ -130,7 +132,8 @@ export function useRightSidebarActivityItems({
       showsHomeTab,
       needsYou,
       connectorsNeedingOwner,
-      showsPeopleTab
+      showsPeopleTab,
+      mondayUnread
     })
     return [
       ...builtInItems,
@@ -157,6 +160,7 @@ export function useRightSidebarActivityItems({
     needsYou,
     connectorsNeedingOwner,
     showsPeopleTab,
+    mondayUnread,
     languageRevision,
     t
   ])

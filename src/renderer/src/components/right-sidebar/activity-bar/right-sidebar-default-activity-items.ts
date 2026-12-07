@@ -1,5 +1,6 @@
 import {
   Activity,
+  Bell,
   Files,
   GitBranch,
   House,
@@ -22,7 +23,8 @@ export function getDefaultRightSidebarActivityItems({
   showsHomeTab = isBot,
   needsYou = 0,
   connectorsNeedingOwner = 0,
-  showsPeopleTab = false
+  showsPeopleTab = false,
+  mondayUnread = null
 }: {
   t: Translate
   explorerShortcut: string
@@ -34,6 +36,8 @@ export function getDefaultRightSidebarActivityItems({
   connectorsNeedingOwner?: number
   /** The owner's window on the host of a shared-capable agent: who has access, and their workspaces. */
   showsPeopleTab?: boolean
+  /** Fork: unread monday notifications; null hides the tab. */
+  mondayUnread?: number | null
 }): ActivityBarItem[] {
   return [
     {
@@ -135,12 +139,40 @@ export function getDefaultRightSidebarActivityItems({
       title: t('auto.components.right.sidebar.index.todos', 'To Do'),
       shortcut: ''
     },
+    ...mondayNotificationsActivityItem(t, mondayUnread),
     {
       id: 'ports',
       icon: Plug,
       title: t('auto.components.right.sidebar.index.441733b630', 'Ports'),
       shortcut: portsShortcut === 'Unassigned' ? '' : portsShortcut,
       remoteHostOnly: true
+    }
+  ]
+}
+
+// Fork: beside To Do, so monday notifications show without switching to the Monday page.
+function mondayNotificationsActivityItem(t: Translate, unread: number | null): ActivityBarItem[] {
+  if (unread === null) {
+    return []
+  }
+  return [
+    {
+      id: 'monday-notifications',
+      icon: Bell,
+      title: t('auto.components.mondayCalendar.notifications.sidebarTab', 'Monday notifications'),
+      shortcut: '',
+      ...(unread > 0
+        ? {
+            count: unread,
+            countLabel: t(
+              'auto.components.mondayCalendar.notifications.unreadShort',
+              '{{value0}} unread',
+              {
+                value0: unread
+              }
+            )
+          }
+        : {})
     }
   ]
 }
