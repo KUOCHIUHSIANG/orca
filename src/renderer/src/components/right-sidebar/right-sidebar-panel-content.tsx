@@ -14,6 +14,7 @@ const SourceControl = lazy(rightSidebarPanelLoaders.sourceControl)
 const ChecksPanel = lazy(rightSidebarPanelLoaders.checks)
 const PortsPanel = lazy(rightSidebarPanelLoaders.ports)
 const TodoPanel = lazy(() => import('./todo-panel/TodoPanel'))
+const MondayNotificationsPanel = lazy(() => import('../monday-calendar/MondayNotificationsPanel'))
 const AiVaultSidebarPanel = lazy(rightSidebarPanelLoaders.vault)
 const FolderWorkspaceWorktreesPanel = lazy(rightSidebarPanelLoaders.workspaces)
 const FolderWorkspacePrChecksPanel = lazy(rightSidebarPanelLoaders.prChecks)
@@ -110,6 +111,9 @@ export function RightSidebarPanelContent({
       {effectiveTab === 'checks' && <ChecksPanel.WithFallback {...loading} />}
       {effectiveTab === 'todos' && (
         <TodoPanel.WithFallback {...loading} isVisible={rightSidebarOpen} />
+      )}
+      {effectiveTab === 'monday-notifications' && (
+        <MondayNotificationsPanel.WithFallback {...loading} isVisible={rightSidebarOpen} />
       )}
       {/* SSH forwarding needs raw ports.detect data absent from the workspace-scoped status popover. */}
       {effectiveTab === 'ports' && (

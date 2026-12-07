@@ -104,6 +104,7 @@ export const STATIC_RIGHT_SIDEBAR_TABS = [
   'source-control',
   'checks',
   'todos',
+  'monday-notifications',
   'ports',
   'bot-activity',
   'bot-automations',
