@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Copy, Folder, GitBranch } from 'lucide-react'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import {
   Command,
   CommandEmpty,
   CommandGroup,
   CommandInput,
   CommandItem,
-  CommandList,
-  CommandSeparator
+  CommandList
 } from '@/components/ui/command'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
@@ -23,7 +23,6 @@ import type { MondayClaudeAction } from './monday-claude-prompt'
 
 const LAST_WORKSPACE_KEY = 'orca.mondayCalendar.claudePromptWorkspaceId'
 const ACTION_KEY = 'orca.mondayCalendar.claudePromptAction'
-const COPY_ONLY_VALUE = 'monday-claude-copy-only'
 const ACTIONS: readonly MondayClaudeAction[] = ['implement', 'reply']
 
 function readSavedAction(): MondayClaudeAction {
@@ -125,37 +124,52 @@ export function MondayClaudePromptPicker(props: {
           searchInputRef.current?.focus()
         }}
       >
-        <div className="border-b border-border p-2">
-          <ToggleGroup
-            role="radiogroup"
-            aria-label={translate(
-              'auto.components.mondayCalendar.claude.actionLabel',
-              'What Claude should do'
-            )}
-            type="single"
-            spacing={1}
+        <div className="border-b border-border p-1">
+          <div className="p-1">
+            <ToggleGroup
+              role="radiogroup"
+              aria-label={translate(
+                'auto.components.mondayCalendar.claude.actionLabel',
+                'What Claude should do'
+              )}
+              type="single"
+              spacing={1}
+              size="sm"
+              variant="segmented-card"
+              value={action}
+              onValueChange={(next) => {
+                const picked = ACTIONS.find((candidate) => candidate === next)
+                if (picked) {
+                  setAction(picked)
+                  localStorage.setItem(ACTION_KEY, picked)
+                }
+              }}
+            >
+              {ACTIONS.map((candidate) => (
+                <ToggleGroupItem
+                  key={candidate}
+                  role="radio"
+                  aria-checked={action === candidate}
+                  value={candidate}
+                >
+                  {actionLabel(candidate)}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
+          </div>
+          {/* Why: the copied prompt follows the action above, so it sits right under the toggle. */}
+          <Button
+            variant="ghost"
             size="sm"
-            variant="segmented-card"
-            value={action}
-            onValueChange={(next) => {
-              const picked = ACTIONS.find((candidate) => candidate === next)
-              if (picked) {
-                setAction(picked)
-                localStorage.setItem(ACTION_KEY, picked)
-              }
-            }}
+            className="w-full justify-start"
+            onClick={() => void copyOnly()}
           >
-            {ACTIONS.map((candidate) => (
-              <ToggleGroupItem
-                key={candidate}
-                role="radio"
-                aria-checked={action === candidate}
-                value={candidate}
-              >
-                {actionLabel(candidate)}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
+            <Copy />
+            {translate(
+              'auto.components.mondayCalendar.claude.copyOnly',
+              'Copy prompt to clipboard only'
+            )}
+          </Button>
         </div>
         <Command defaultValue={lastWorkspaceId ?? undefined}>
           <CommandInput
@@ -184,16 +198,6 @@ export function MondayClaudePromptPicker(props: {
                 ))}
               </CommandGroup>
             ))}
-            <CommandSeparator alwaysRender />
-            <CommandGroup forceMount>
-              <CommandItem forceMount value={COPY_ONLY_VALUE} onSelect={() => void copyOnly()}>
-                <Copy />
-                {translate(
-                  'auto.components.mondayCalendar.claude.copyOnly',
-                  'Copy prompt to clipboard only'
-                )}
-              </CommandItem>
-            </CommandGroup>
           </CommandList>
         </Command>
       </PopoverContent>
