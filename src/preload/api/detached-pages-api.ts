@@ -25,6 +25,10 @@ export type DetachedPagesApi = {
   onMondayBrowserState: (callback: (state: MondayBrowserState) => void) => () => void
   mondayBrowser: (action: MondayBrowserAction) => Promise<void>
   onMondayTaskClosed: (callback: (event: { keepItemId: string | null }) => void) => () => void
+  /** The Monday page reports its open task, so the task stays open when the page changes windows. */
+  setMondaySelectedItem: (itemId: string | null) => Promise<void>
+  /** The task open before the Monday page moved into this window; null once taken. */
+  takeMovedMondayItem: () => Promise<string | null>
   callMainWindow: <C extends MainWindowCall>(call: C) => Promise<MainWindowCallResult[C['action']]>
   /** Main window only: answers calls from detached windows. */
   onMainWindowCall: (callback: (request: MainWindowCallRequest) => void) => () => void

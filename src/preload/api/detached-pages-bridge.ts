@@ -20,6 +20,9 @@ export const detachedPagesApi: DetachedPagesApi = {
   onMondayBrowserState: (callback) => subscribe('detachedPages:mondayBrowserState', callback),
   mondayBrowser: (action) => ipcRenderer.invoke('detachedPages:mondayBrowser', action),
   onMondayTaskClosed: (callback) => subscribe('detachedPages:mondayTaskClosed', callback),
+  setMondaySelectedItem: (itemId) =>
+    ipcRenderer.invoke('detachedPages:setMondaySelectedItem', itemId),
+  takeMovedMondayItem: () => ipcRenderer.invoke('detachedPages:takeMovedMondayItem'),
   callMainWindow: (call) => ipcRenderer.invoke('detachedPages:callMainWindow', call),
   onMainWindowCall: (callback) => subscribe('detachedPages:mainWindowCall', callback),
   replyMainWindowCall: (reply) => ipcRenderer.send('detachedPages:mainWindowReply', reply),

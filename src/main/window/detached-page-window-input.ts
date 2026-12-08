@@ -1,7 +1,10 @@
 import { Menu, type BrowserWindow, type WebContents } from 'electron'
-import type { Store } from '../persistence/loading-store/store'
+import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import { buildEditableContextMenuTemplate } from './editing/editable-context-menu'
-import { stepUIZoomLevel, type UIZoomDirection } from '../../shared/app-lifecycle/windows/ui-zoom-level'
+import {
+  stepUIZoomLevel,
+  type UIZoomDirection
+} from '../../shared/app-lifecycle/windows/ui-zoom-level'
 import { nativeZoomCommandMatchesKeybindings } from '../../shared/keybindings/window-shortcut-policy'
 import { keybindingMatchesAction } from '../../shared/keybindings/matching'
 import type {
@@ -42,14 +45,17 @@ export function zoomDetachedPageWindow(window: BrowserWindow, direction: UIZoomD
 }
 
 /** Starts at the app's zoom and follows app-wide changes; returns the unsubscribe. */
-export function followAppZoom(window: BrowserWindow, store: Store | null): () => void {
+export function followAppZoom(
+  window: BrowserWindow,
+  nativeSettings: NativeSettingsProjection | null
+): () => void {
   window.webContents.on('dom-ready', () => {
     if (!window.isDestroyed()) {
-      window.webContents.setZoomLevel(store?.getUI().uiZoomLevel ?? 0)
+      window.webContents.setZoomLevel(nativeSettings?.getUI().uiZoomLevel ?? 0)
     }
   })
-  let lastFollowedZoomLevel = store?.getUI().uiZoomLevel ?? 0
-  const off = store?.onUIChanged((ui) => {
+  let lastFollowedZoomLevel = nativeSettings?.getUI().uiZoomLevel ?? 0
+  const off = nativeSettings?.onUIChanged((ui) => {
     const level = ui.uiZoomLevel ?? 0
     if (level !== lastFollowedZoomLevel && !window.isDestroyed()) {
       lastFollowedZoomLevel = level

@@ -1,6 +1,6 @@
 import { app, BrowserWindow, nativeTheme, type WebContents } from 'electron'
-import { join } from 'node:path'
-import type { Store } from '../persistence/loading-store/store'
+import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
+import { desktopPreloadPath, desktopRendererHtmlPath } from './desktop-bundle-paths'
 import {
   followAppZoom,
   installDetachedPageInput,
@@ -50,7 +50,7 @@ const zoomTargets = new WeakMap<BrowserWindow, (direction: UIZoomDirection) => v
 let quitGraceTimer: ReturnType<typeof setTimeout> | null = null
 
 export type DetachedPageWindowOptions = {
-  store: Store | null
+  nativeSettings: NativeSettingsProjection | null
   getKeybindings?: () => KeybindingOverrides | undefined
   /** Orca's browser session, which the Monday task window shows monday.com in. */
   mondayBrowserPartition?: () => string
@@ -133,7 +133,7 @@ function loadPage(window: BrowserWindow, page: DetachedPage): void {
   if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
     void window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/detached-page.html?page=${page}`)
   } else {
-    void window.loadFile(join(__dirname, '../renderer/detached-page.html'), { query: { page } })
+    void window.loadFile(desktopRendererHtmlPath('detached-page.html'), { query: { page } })
   }
 }
 
@@ -182,7 +182,7 @@ function createDetachedPageWindow(
     autoHideMenuBar: true,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#0a0a0a' : '#ffffff',
     webPreferences: {
-      preload: join(__dirname, '../preload/index.js'),
+      preload: desktopPreloadPath(),
       sandbox: true,
       partition: browserPartition ? MONDAY_TOOLBAR_PARTITION : DETACHED_PAGES_PARTITION,
       webviewTag: false
@@ -198,7 +198,7 @@ function createDetachedPageWindow(
 
   const getKeybindings = (): KeybindingOverrides | undefined => options.getKeybindings?.()
   // The task window's toolbar keeps a fixed zoom; its zoom keys act on the monday.com page instead.
-  const offAppZoom = browserPartition ? () => {} : followAppZoom(window, options.store)
+  const offAppZoom = browserPartition ? () => {} : followAppZoom(window, options.nativeSettings)
   const zoom = browserPartition
     ? attachMondayBrowserView(window, getKeybindings, {
         partition: browserPartition,
