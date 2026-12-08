@@ -27,7 +27,7 @@ export function monthShowingItem(
   return monthCursorOfIso(today < item.startDate ? item.startDate : item.endDate)
 }
 
-type PendingReveal = { itemId: string; onMissing: () => void }
+type PendingReveal = { itemId: string; onMissing: () => void; flash: boolean }
 
 export type MondayItemSelection = {
   /** The filtered tasks, plus a revealed one the filters hide. */
@@ -35,8 +35,8 @@ export type MondayItemSelection = {
   selectedItemId: string | null
   selectItem: (itemId: string | null) => void
   flashingItemId: string | null
-  /** Picks and flashes a task, once the calendar has loaded; `onMissing` when it isn't on the boards. */
-  reveal: (itemId: string, onMissing: () => void) => void
+  /** Picks (and unless told not to, flashes) a task once the calendar loads; `onMissing` if it isn't on the boards. */
+  reveal: (itemId: string, onMissing: () => void, options?: { flash?: boolean }) => void
 }
 
 export function useMondayItemSelection(args: {
@@ -73,7 +73,9 @@ export function useMondayItemSelection(args: {
     }
     setSelectedItemId(item.id)
     setPinnedItemId(item.id)
-    setFlashingItemId(item.id)
+    if (pendingReveal.flash) {
+      setFlashingItemId(item.id)
+    }
     onCursorChange(monthShowingItem(item, cursor, today))
     if (!isDatedMondayItem(item)) {
       onRevealUndated()
@@ -90,10 +92,10 @@ export function useMondayItemSelection(args: {
     selectedItemId,
     selectItem,
     flashingItemId,
-    reveal: (itemId, onMissing) => {
+    reveal: (itemId, onMissing, options) => {
       // Cleared first so revealing the same task again restarts the flash.
       setFlashingItemId(null)
-      setPendingReveal({ itemId, onMissing })
+      setPendingReveal({ itemId, onMissing, flash: options?.flash ?? true })
     }
   }
 }
