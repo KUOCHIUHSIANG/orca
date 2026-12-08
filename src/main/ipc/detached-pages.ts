@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { ipcMain, type IpcMainEvent, type WebContents } from 'electron'
 import type { Store } from '../persistence/loading-store/store'
+import { createStoreNativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import type { KeybindingService } from '../keybindings/keybinding-service'
 import {
   closeDetachedPage,
@@ -52,6 +53,10 @@ let lastMondayTask: MondayTaskSelection | null = null
 let shownMondayItemId: string | null = null
 /** Set when the task window is moved back, so the calendar keeps that task open in its panel. */
 let dockedMondayTaskItemId: string | null = null
+/** The task open in whichever window shows the Monday page. */
+let mondaySelectedItemId: string | null = null
+/** The task open when the Monday page last changed windows; the copy that mounts next takes it. */
+let movedMondayItemId: string | null = null
 
 function isOrcaPageRenderer(sender: WebContents): boolean {
   return isTrustedUIRenderer(sender) || isDetachedPageRenderer(sender)
@@ -115,7 +120,9 @@ const CHANNELS = [
   'detachedPages:mondayBrowser',
   'detachedPages:mondayBrowserState',
   'detachedPages:callMainWindow',
-  'detachedPages:broadcast'
+  'detachedPages:broadcast',
+  'detachedPages:setMondaySelectedItem',
+  'detachedPages:takeMovedMondayItem'
 ]
 
 export function registerDetachedPagesHandlers(
@@ -128,7 +135,7 @@ export function registerDetachedPagesHandlers(
   }
   installDetachedPagesQuitHandling()
   const windowOptions: DetachedPageWindowOptions = {
-    store,
+    nativeSettings: store ? createStoreNativeSettingsProjection(store) : null,
     getKeybindings: () => keybindings?.getOverrides(),
     mondayBrowserPartition
   }
@@ -141,6 +148,9 @@ export function registerDetachedPagesHandlers(
       sendToPageRenderers('detachedPages:mondayTaskClosed', { keepItemId: dockedMondayTaskItemId })
       dockedMondayTaskItemId = null
     }
+    if (closed === 'monday') {
+      movedMondayItemId = mondaySelectedItemId
+    }
     sendToPageRenderers('detachedPages:changed', open)
   })
 
@@ -149,9 +159,13 @@ export function registerDetachedPagesHandlers(
   )
 
   ipcMain.handle('detachedPages:open', (event, page: unknown): void => {
-    if (isOrcaPageRenderer(event.sender) && isDetachedPage(page)) {
-      openDetachedPage(page, windowOptions)
+    if (!isOrcaPageRenderer(event.sender) || !isDetachedPage(page)) {
+      return
     }
+    if (page === 'monday' && !listOpenDetachedPages().includes(page)) {
+      movedMondayItemId = mondaySelectedItemId
+    }
+    openDetachedPage(page, windowOptions)
   })
 
   ipcMain.handle('detachedPages:dock', (event, page: unknown): void => {
@@ -219,6 +233,21 @@ export function registerDetachedPagesHandlers(
         revealMainWindow()
       }
     }
+  })
+
+  ipcMain.handle('detachedPages:setMondaySelectedItem', (event, itemId: unknown): void => {
+    if (isOrcaPageRenderer(event.sender) && (itemId === null || typeof itemId === 'string')) {
+      mondaySelectedItemId = itemId
+    }
+  })
+
+  ipcMain.handle('detachedPages:takeMovedMondayItem', (event): string | null => {
+    if (!isOrcaPageRenderer(event.sender)) {
+      return null
+    }
+    const itemId = movedMondayItemId
+    movedMondayItemId = null
+    return itemId
   })
 
   ipcMain.handle('detachedPages:broadcast', (event, topic: unknown, payload: unknown): void => {

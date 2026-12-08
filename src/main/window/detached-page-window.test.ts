@@ -126,9 +126,9 @@ describe('detached page windows', () => {
 
   it('reopens on the next launch only the windows the user did not close', async () => {
     const windows = await freshModule()
-    windows.openDetachedPage('monday', { store: null })
-    windows.openDetachedPage('servers', { store: null })
-    windows.openDetachedPage('todo', { store: null })
+    windows.openDetachedPage('monday', { nativeSettings: null })
+    windows.openDetachedPage('servers', { nativeSettings: null })
+    windows.openDetachedPage('todo', { nativeSettings: null })
     windows.closeDetachedPage('monday')
     // A close the page itself starts emits only 'closed'.
     const todoWindow = lastWindow()
@@ -139,7 +139,7 @@ describe('detached page windows', () => {
 
     const relaunched = await freshModule()
     instances.length = 0
-    relaunched.restoreDetachedPages({ store: null })
+    relaunched.restoreDetachedPages({ nativeSettings: null })
     expect(relaunched.listOpenDetachedPages()).toEqual(['servers'])
     lastWindow().emit('ready-to-show')
     // Restored windows must not pull focus away from the main window.
@@ -151,8 +151,8 @@ describe('detached page windows', () => {
     vi.useFakeTimers()
     const windows = await freshModule()
     windows.installDetachedPagesQuitHandling()
-    windows.openDetachedPage('todo', { store: null })
-    windows.openDetachedPage('monday', { store: null })
+    windows.openDetachedPage('todo', { nativeSettings: null })
+    windows.openDetachedPage('monday', { nativeSettings: null })
     const [todoWindow, mondayWindow] = instances
 
     for (const beforeQuit of electron.appHandlers['before-quit'] ?? []) {
@@ -164,7 +164,7 @@ describe('detached page windows', () => {
     mondayWindow.close()
 
     const relaunched = await freshModule()
-    relaunched.restoreDetachedPages({ store: null })
+    relaunched.restoreDetachedPages({ nativeSettings: null })
     expect(relaunched.listOpenDetachedPages()).toEqual(['todo'])
   })
 
@@ -175,19 +175,19 @@ describe('detached page windows', () => {
       { workArea: { x: 1920, y: 0, width: 1920, height: 1080 } }
     ]
     const windows = await freshModule()
-    windows.openDetachedPage('monday', { store: null })
+    windows.openDetachedPage('monday', { nativeSettings: null })
     lastWindow().emit('move')
     vi.advanceTimersByTime(500)
     windows.closeDetachedPagesWithMainWindow()
 
     const sameMonitors = await freshModule()
-    sameMonitors.restoreDetachedPages({ store: null })
+    sameMonitors.restoreDetachedPages({ nativeSettings: null })
     expect(lastWindow().options).toMatchObject({ x: 2000, y: 100, width: 900, height: 700 })
     sameMonitors.closeDetachedPagesWithMainWindow()
 
     electron.displays = [{ workArea: { x: 0, y: 0, width: 1920, height: 1080 } }]
     const externalUnplugged = await freshModule()
-    externalUnplugged.restoreDetachedPages({ store: null })
+    externalUnplugged.restoreDetachedPages({ nativeSettings: null })
     expect(lastWindow().options).toMatchObject({ width: 900, height: 700 })
     expect(lastWindow().options.x).toBeUndefined()
   })

@@ -22,6 +22,7 @@ import { MondayNotificationsButton } from './MondayNotificationsButton'
 import { MondaySettingsDialog } from './MondaySettingsDialog'
 import { useMondayCalendar } from './use-monday-calendar'
 import { useMondayItemSelection } from './use-monday-item-selection'
+import { useMondaySelectionHandoff } from './use-monday-selection-handoff'
 import {
   openMondayTaskWindow,
   useMondayPageRequests,
@@ -116,6 +117,7 @@ export default function MondayCalendarPage(): React.JSX.Element {
     today,
     onRevealUndated: expandUndated
   })
+  useMondaySelectionHandoff(selection)
 
   const openNotificationInOrcaBrowser = (target: MondayNotificationTarget): void => {
     // Why: the task window follows the calendar's pick, which would pull it off the comment.
