@@ -96,6 +96,7 @@ export const GIT_DIFF_METHODS = [
   defineMethod({
     name: 'git.bufferBlame',
     permission: 'workspace',
+    share: 'not-shared',
     params: GitBufferBlame,
     handler: async (params, { runtime }) =>
       runtime.getRuntimeGitBufferBlame(params.worktree, params.filePath, params.contents)
@@ -103,6 +104,7 @@ export const GIT_DIFF_METHODS = [
   defineMethod({
     name: 'git.blameSubmoduleCommit',
     permission: 'workspace',
+    share: 'not-shared',
     params: GitBlameSubmoduleCommit,
     handler: async (params, { runtime }) =>
       runtime.getRuntimeGitBlameSubmoduleCommit(params.worktree, params.submodulePath, params.sha)
