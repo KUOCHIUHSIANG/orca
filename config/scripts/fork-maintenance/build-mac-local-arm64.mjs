@@ -8,8 +8,9 @@
 // - packages only `--mac zip --arm64` (no DMG, no x64 slice, no install:release needed);
 // - reuses node_modules/electron/dist instead of re-downloading Electron from GitHub.
 // Only the two newest build zips stay in dist/ (the installed build and the one before it).
-import { execFileSync } from 'node:child_process'
-import { chmodSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { chmodSync, existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import path from 'node:path'
 import { getLocalBuildIdentity } from './build-mac-local.mjs'
 import {
@@ -24,6 +25,19 @@ const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..')
 
 if (process.platform !== 'darwin' || process.arch !== 'arm64') {
   console.error('[build-mac-local-arm64] Only for Apple Silicon Macs.')
+  process.exit(1)
+}
+
+// Why: Orca's sync button passes the app's launch-time PATH, which misses a later rustup install.
+const cargoBin = path.join(process.env.CARGO_HOME ?? path.join(homedir(), '.cargo'), 'bin')
+if (existsSync(cargoBin) && !process.env.PATH?.split(path.delimiter).includes(cargoBin)) {
+  process.env.PATH = `${cargoBin}${path.delimiter}${process.env.PATH ?? ''}`
+}
+// Why: since v1.4.299 electron-builder requires cargo for orca-terminal-host; fail before the long steps.
+if (spawnSync('cargo', ['--version'], { stdio: 'ignore' }).status !== 0) {
+  console.error(
+    '[build-mac-local-arm64] cargo not found. Install Rust: https://rustup.rs (--profile minimal).'
+  )
   process.exit(1)
 }
 
