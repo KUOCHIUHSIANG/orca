@@ -22026,7 +22026,11 @@
           "templatesOneLine": "指令只能是一行。像 mysql 這種會進入自己提示字元的程式，改用執行完就離開的寫法：",
           "templatesPasswordFlag": "mysql 的 -p 會詢問 MySQL 密碼，沒有密碼就直接按 Enter。拿掉 -p 只適用於 root 沒有密碼的伺服器，有密碼的會出現 Access denied。",
           "templateNoPassword": "沒有 -p：只適用於 MySQL root 沒有密碼的伺服器，其他伺服器會出現 Access denied。",
-          "userEmptyHint": "留空時會用這臺 Mac 的帳號「{{value0}}」登入。如果伺服器上的帳號不同（例如 FileZilla 裡填的使用者），請填在這裡。"
+          "userEmptyHint": "留空時會用這臺 Mac 的帳號「{{value0}}」登入。如果伺服器上的帳號不同（例如 FileZilla 裡填的使用者），請填在這裡。",
+          "copyLabel": "{{value0}} 副本",
+          "copyAsNew": "複製並新增連線",
+          "saveBeforeConnect": "請先儲存或放棄變更",
+          "revert": "放棄變更"
         },
         "templates": {
           "stop": "停止服務",
@@ -22075,7 +22079,9 @@
           "reveal": "前往副本所在位置",
           "title": "傳輸",
           "clear": "清除已完成",
-          "speed": "{{value0}}/秒"
+          "speed": "{{value0}}/秒",
+          "errorCopied": "已複製錯誤內容",
+          "returnFromCopies": "返回原位置"
         },
         "download": {
           "show": "在資料夾中顯示",
@@ -22168,7 +22174,8 @@
           "remove": "刪除",
           "copyPath": "複製路徑",
           "unprotect": "從受保護路徑移除",
-          "protect": "加入受保護路徑"
+          "protect": "加入受保護路徑",
+          "pathCopied": "已複製路徑"
         },
         "vpn": {
           "title": "VPN",
@@ -22234,7 +22241,8 @@
           "gateDirect": "仍然直接連線",
           "gateConnect": "連線 VPN 後繼續",
           "gateReconnect": "重新連線 VPN 後繼續"
-        }
+        },
+        "clipboardFailed": "無法複製到剪貼簿"
       },
       "ManagedSignInGate": {
         "invalidTitle": "組織策略錯誤",

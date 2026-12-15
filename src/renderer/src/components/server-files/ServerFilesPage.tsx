@@ -7,9 +7,11 @@ import { loadServerProfiles } from './server-files-navigation'
 import { useServerFilesPrompts } from './server-files-prompts-context'
 import { connectServerThroughVpn } from './server-files-vpn-gate'
 import { ServerFilesPromptsProvider } from './ServerFilesPrompts'
-import { useServerFilesStore } from './server-files-store'
+import { toProfile, useServerFilesStore } from './server-files-store'
 import { ServerListPanel } from './ServerListPanel'
 import { ServerProfileDialog, type ProfileDialogRequest } from './ServerProfileDialog'
+import { copyServerProfile } from './ServerProfileEditor'
+import { ServerProfileOverview } from './ServerProfileOverview'
 import { ServerWorkspace } from './ServerWorkspace'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { DetachedPageHeaderAction } from '../detached-pages/DetachedPageHeaderAction'
@@ -31,17 +33,23 @@ function ServerFilesPageBody(): React.JSX.Element {
   const selectedServerId = useServerFilesStore((s) => s.selectedServerId)
   const [profileDialog, setProfileDialog] = useState<ProfileDialogRequest | null>(null)
   const selected = profiles?.find((profile) => profile.id === selectedServerId) ?? null
+  const session = useServerFilesStore((s) =>
+    selectedServerId ? s.sessions[selectedServerId] : undefined
+  )
 
   useEffect(() => {
     void loadServerProfiles()
   }, [])
 
-  const select = (serverId: string): void => {
+  // Selecting only shows the server; connecting waits for its Connect button.
+  const select = (serverId: string): void => useServerFilesStore.getState().selectServer(serverId)
+  const forget = (serverId: string): void => {
     const store = useServerFilesStore.getState()
-    store.selectServer(serverId)
-    if (!store.sessions[serverId]) {
-      void connectServerThroughVpn(serverId, askVpnGate)
+    store.setSession(serverId, null)
+    if (store.selectedServerId === serverId) {
+      store.selectServer(null)
     }
+    void loadServerProfiles()
   }
 
   return (
@@ -61,12 +69,26 @@ function ServerFilesPageBody(): React.JSX.Element {
           onSelect={select}
           onAdd={() => setProfileDialog({ profile: null, tab: 'connection' })}
         />
-        {selected ? (
+        {selected && session ? (
           <ServerWorkspace
             profile={selected}
             onEditProfile={(tab) =>
               setProfileDialog({ profile: selected, tab: tab ?? 'connection' })
             }
+          />
+        ) : selected ? (
+          <ServerProfileOverview
+            profile={selected}
+            onConnect={() => void connectServerThroughVpn(selected.id, askVpnGate)}
+            onCopy={() =>
+              setProfileDialog({
+                profile: null,
+                tab: 'connection',
+                initial: copyServerProfile(toProfile(selected))
+              })
+            }
+            onSaved={() => void loadServerProfiles()}
+            onDeleted={forget}
           />
         ) : (
           <div className="flex flex-1 flex-col items-center justify-center gap-3 text-center text-sm text-muted-foreground">
@@ -100,14 +122,7 @@ function ServerFilesPageBody(): React.JSX.Element {
             }
           })
         }}
-        onDeleted={(serverId) => {
-          const store = useServerFilesStore.getState()
-          store.setSession(serverId, null)
-          if (store.selectedServerId === serverId) {
-            store.selectServer(null)
-          }
-          void loadServerProfiles()
-        }}
+        onDeleted={forget}
       />
     </main>
   )

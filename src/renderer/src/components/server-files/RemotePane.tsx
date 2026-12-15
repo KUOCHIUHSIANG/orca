@@ -8,10 +8,19 @@ import {
   ContextMenuSeparator,
   ContextMenuTrigger
 } from '@/components/ui/context-menu'
-import { createOsFileDropSequence, useOsFileDropOwner } from '@/lib/files/drop/use-os-file-drop-owner'
+import {
+  createOsFileDropSequence,
+  useOsFileDropOwner
+} from '@/lib/files/drop/use-os-file-drop-owner'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
-import type { RemoteEntry } from '../../../../shared/server-files-types'
+import { toast } from 'sonner'
+import { canChangeFolder } from '../../../../shared/server-files-access'
+import type {
+  RemoteDirectoryState,
+  RemoteEntry,
+  RemoteIdentity
+} from '../../../../shared/server-files-types'
 import {
   RemoteFileTable,
   SERVER_FILES_DRAG_TYPE,
@@ -22,7 +31,7 @@ import { RemotePaneNotice } from './RemotePaneNotice'
 import { RemotePaneToolbar } from './RemotePaneToolbar'
 import { RemotePathBar } from './RemotePathBar'
 import { nextSelection, selectionModifiers } from './remote-selection'
-import { errorSummary, formatBytes } from './server-files-messages'
+import { denyReason, errorSummary, formatBytes } from './server-files-messages'
 import { navigatePane } from './server-files-navigation'
 import { useServerFilesPrompts } from './server-files-prompts-context'
 import { copyOnServer } from './server-files-remote-actions'
@@ -96,6 +105,20 @@ function folderUnder(target: EventTarget | null): string | null {
     : null
 }
 
+/** Why dropped files can't go into `destination`, judged by that folder's own owner and mode. */
+function uploadBlockReason(
+  listing: RemoteDirectoryState,
+  destination: string,
+  identity: RemoteIdentity | null
+): string | null {
+  const row = listing.entries.find((entry) => entry.path === destination)
+  // The server's `test -w` answer only covers the open folder, not a row dropped onto.
+  const folder = row
+    ? { ...listing, path: row.path, node: row, writable: null, entries: [] }
+    : listing
+  return denyReason(canChangeFolder(folder, identity))
+}
+
 export function RemotePane({
   serverId,
   index
@@ -122,18 +145,20 @@ export function RemotePane({
   const dropRef = useOsFileDropOwner<string | null>(rootRef, {
     consumer: 'main-reader',
     sequence,
-    canAccept: () => actions['upload-files'].disabledReason === null,
+    // Refusing at dragover drops the files with no word why; accept, then explain in onDrop.
+    canAccept: () => pane.listing !== null,
     captureDestination: (event) => folderUnder(event.target),
     onDrop: async (prepared, context) => {
-      if (prepared.paths.length > 0 && pane.path) {
-        await uploadToServer(
-          prompts,
-          serverId,
-          prepared.paths,
-          context.destination ?? pane.path,
-          'items'
-        )
+      const destination = context.destination ?? pane.path
+      if (prepared.paths.length === 0 || !destination || !pane.listing) {
+        return
       }
+      const blocked = uploadBlockReason(pane.listing, destination, info?.identity ?? null)
+      if (blocked) {
+        toast.error(blocked)
+        return
+      }
+      await uploadToServer(prompts, serverId, prepared.paths, destination, 'items')
     }
   })
 
@@ -229,12 +254,16 @@ export function RemotePane({
                   return
                 }
                 event.preventDefault()
-                void copyOnServer(prompts, {
-                  kind: 'copy',
-                  serverId,
-                  sources: payload.paths,
-                  destinationDir: folderUnder(event.target) ?? pane.path
-                })
+                void copyOnServer(
+                  prompts,
+                  {
+                    kind: 'copy',
+                    serverId,
+                    sources: payload.paths,
+                    destinationDir: folderUnder(event.target) ?? pane.path
+                  },
+                  payload.pane
+                )
               }}
             >
               <RemoteFileTable
