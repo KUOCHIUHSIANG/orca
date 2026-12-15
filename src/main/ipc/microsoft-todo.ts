@@ -58,7 +58,7 @@ export function toMicrosoftTodoFailure(error: unknown): MicrosoftTodoFailure {
 
 async function getAccessToken(forceRefresh: boolean): Promise<string> {
   const clientId = getMicrosoftTodoClientId()
-  const tokens = loadMicrosoftTokens()
+  const tokens = await loadMicrosoftTokens()
   if (!clientId) {
     throw new MicrosoftTodoError('not-configured', 'Microsoft app client ID is not set.')
   }

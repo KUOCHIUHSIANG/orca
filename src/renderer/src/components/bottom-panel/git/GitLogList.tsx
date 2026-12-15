@@ -14,12 +14,12 @@ import {
   buildGitHistoryViewModels,
   type GitHistoryItemViewModel
 } from '../../../../../shared/git/history/git-history-graph'
-import { dedupeRemoteTrackingRefs } from '../../../../../shared/git/history/git-history-ref-display'
 import { GitHistoryCommitContextMenu } from '../../right-sidebar/source-control/sync/git-history-commit-context-menu'
 import {
   GitHistoryGraphSvg,
   graphColor
 } from '../../right-sidebar/source-control/sync/git-history-graph-svg'
+import { dedupeRemoteTrackingRefs } from './git-log-ref-display'
 import { useGitToolWindowState } from './git-tool-window-state'
 import type { GitToolWindowModel } from './use-git-tool-window'
 
