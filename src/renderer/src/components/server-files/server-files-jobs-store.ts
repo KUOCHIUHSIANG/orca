@@ -23,6 +23,8 @@ export type ServerJob = {
   localPath?: string
   /** Backups: jump to the copies. */
   reveal?: () => void
+  /** Set once reveal moved a pane: puts it back where it was. */
+  returnFromCopies?: () => void
   retry?: () => void
 }
 
@@ -34,6 +36,7 @@ type JobsState = {
   setProgress: (progress: JobProgress) => void
   finishJob: (jobId: string, result: { outcome: JobOutcome } | { error: ServerFilesError }) => void
   clearFinished: () => void
+  setReturnFromCopies: (jobId: string, back: (() => void) | undefined) => void
 }
 
 const MAX_JOBS = 50
@@ -53,6 +56,12 @@ export const useServerJobsStore = create<JobsState>((set) => ({
       }
       return { jobs: [started, ...state.jobs].slice(0, MAX_JOBS) }
     }),
+  setReturnFromCopies: (jobId, back) =>
+    set((state) => ({
+      jobs: state.jobs.map((job) =>
+        job.jobId === jobId ? { ...job, returnFromCopies: back } : job
+      )
+    })),
   setProgress: (progress) =>
     set((state) => ({
       jobs: state.jobs.map((job) =>

@@ -35,6 +35,7 @@ import {
 } from './server-files-remote-actions'
 import { emptyWorkspace, useServerFilesStore, type PaneIndex } from './server-files-store'
 import { openServerTerminal } from './server-files-terminal'
+import { copyText } from './server-files-clipboard'
 import {
   chooseDownloadFolder,
   downloadFromServer,
@@ -200,12 +201,11 @@ export function usePaneActions(serverId: string, index: PaneIndex) {
         backupReason,
         () =>
           project &&
-          void copyOnServer(prompts, {
-            kind: 'backup',
-            serverId,
-            projectId: project.id,
-            sources: paths
-          })
+          void copyOnServer(
+            prompts,
+            { kind: 'backup', serverId, projectId: project.id, sources: paths },
+            index
+          )
       ),
       'copy-across': action(
         translate('auto.components.serverFiles.actions.copyAcross', 'Copy to the other pane'),
@@ -213,12 +213,11 @@ export function usePaneActions(serverId: string, index: PaneIndex) {
         across,
         () =>
           other?.path &&
-          void copyOnServer(prompts, {
-            kind: 'copy',
-            serverId,
-            sources: paths,
-            destinationDir: other.path
-          })
+          void copyOnServer(
+            prompts,
+            { kind: 'copy', serverId, sources: paths, destinationDir: other.path },
+            index
+          )
       ),
       terminal: action(
         translate('auto.components.serverFiles.actions.terminal', 'Open terminal here'),
@@ -246,7 +245,7 @@ export function usePaneActions(serverId: string, index: PaneIndex) {
         translate('auto.components.serverFiles.actions.copyPath', 'Copy path'),
         Clipboard,
         protectPath ? null : notReady,
-        () => void navigator.clipboard.writeText(paths.length > 0 ? paths.join('\n') : protectPath)
+        () => void copyText(paths.length > 0 ? paths.join('\n') : protectPath, 'path')
       ),
       protect: action(
         isProtectedRoot

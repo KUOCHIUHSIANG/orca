@@ -15,10 +15,12 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { cn } from '@/lib/class-names'
 import { translate } from '@/i18n/i18n'
+import { useTranslate } from '@/i18n/use-translate'
 import type { JobOutcome } from '../../../../shared/server-files-types'
 import { useServerJobsStore, type ServerJob, type ServerJobKind } from './server-files-jobs-store'
 import { errorSummary, formatBytes } from './server-files-messages'
 import { cancelServerJob } from './server-files-run-job'
+import { copyText } from './server-files-clipboard'
 
 const KIND_ICONS: Record<ServerJobKind, typeof Upload> = {
   upload: Upload,
@@ -76,6 +78,7 @@ function outcomeLines(outcome: JobOutcome | null): string[] {
 }
 
 function JobRow({ job }: { job: ServerJob }): React.JSX.Element {
+  const t = useTranslate()
   const Icon = KIND_ICONS[job.kind]
   const progress = job.progress
   const elapsedSeconds = Math.max(1, (job.updatedAt - job.startedAt) / 1000)
@@ -147,8 +150,9 @@ function JobRow({ job }: { job: ServerJob }): React.JSX.Element {
               variant="ghost"
               size="xs"
               onClick={() =>
-                void navigator.clipboard.writeText(
-                  [errorSummary(error), error.detail].filter(Boolean).join('\n')
+                void copyText(
+                  [errorSummary(error), error.detail].filter(Boolean).join('\n'),
+                  'error'
                 )
               }
             >
@@ -179,6 +183,18 @@ function JobRow({ job }: { job: ServerJob }): React.JSX.Element {
           {job.reveal ? (
             <Button variant="outline" size="xs" onClick={job.reveal}>
               {translate('auto.components.serverFiles.jobs.reveal', 'Go to the copies')}
+            </Button>
+          ) : null}
+          {job.returnFromCopies ? (
+            <Button
+              variant="ghost"
+              size="xs"
+              onClick={() => {
+                job.returnFromCopies?.()
+                useServerJobsStore.getState().setReturnFromCopies(job.jobId, undefined)
+              }}
+            >
+              {t('auto.components.serverFiles.jobs.returnFromCopies', 'Back to where it was')}
             </Button>
           ) : null}
           {localPath ? (

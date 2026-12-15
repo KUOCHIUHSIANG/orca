@@ -23266,7 +23266,11 @@
           "templatesOneLine": "One line only. For programs that open their own prompt, such as mysql, use the form that runs and exits:",
           "templatesPasswordFlag": "mysql -p asks for the MySQL password; if it is empty, just press Enter. Without -p the command only works where root has no password; servers with one answer Access denied.",
           "templateNoPassword": "No -p: this only works on servers where MySQL root has no password; elsewhere it fails with Access denied.",
-          "userEmptyHint": "Left empty, this Mac’s account name “{{value0}}” is used to sign in. If the server account is different, such as the user filled in FileZilla, enter it here."
+          "userEmptyHint": "Left empty, this Mac’s account name “{{value0}}” is used to sign in. If the server account is different, such as the user filled in FileZilla, enter it here.",
+          "copyLabel": "{{value0}} copy",
+          "copyAsNew": "Copy as new connection",
+          "saveBeforeConnect": "Save or discard the changes first",
+          "revert": "Discard changes"
         },
         "templates": {
           "stop": "Stop service",
@@ -23315,7 +23319,9 @@
           "reveal": "Go to the copies",
           "title": "Transfers",
           "clear": "Clear finished",
-          "speed": "{{value0}}/s"
+          "speed": "{{value0}}/s",
+          "errorCopied": "Error copied",
+          "returnFromCopies": "Back to where it was"
         },
         "download": {
           "show": "Show in folder",
@@ -23408,7 +23414,8 @@
           "remove": "Delete",
           "copyPath": "Copy path",
           "unprotect": "Remove from protected paths",
-          "protect": "Add to protected paths"
+          "protect": "Add to protected paths",
+          "pathCopied": "Path copied"
         },
         "vpn": {
           "title": "VPN",
@@ -23474,7 +23481,8 @@
           "gateDirect": "Connect directly",
           "gateConnect": "Connect the VPN and continue",
           "gateReconnect": "Reconnect the VPN and continue"
-        }
+        },
+        "clipboardFailed": "Could not copy to the clipboard"
       },
       "ManagedSignInGate": {
         "invalidTitle": "Organization policy error",

@@ -10,7 +10,8 @@ import { navigatePane, refreshPanes, setSplitView } from './server-files-navigat
 import { errorSummary, removeBlockReason } from './server-files-messages'
 import type { ServerFilesPrompts } from './server-files-prompts-context'
 import { runServerJob } from './server-files-run-job'
-import { profileById, toProfile, useServerFilesStore } from './server-files-store'
+import { useServerJobsStore } from './server-files-jobs-store'
+import { profileById, toProfile, useServerFilesStore, type PaneIndex } from './server-files-store'
 
 export async function removeFromServer(
   prompts: ServerFilesPrompts,
@@ -139,9 +140,11 @@ export async function createFolderOnServer(
 }
 
 /** Server-side copy or backup; afterwards the second pane shows where the copies landed. */
+/** `sourcePane` holds the copied files; it never moves, the copies show in the other pane. */
 export async function copyOnServer(
   prompts: ServerFilesPrompts,
-  request: CopyPlanRequest
+  request: CopyPlanRequest,
+  sourcePane: PaneIndex
 ): Promise<void> {
   const { serverId } = request
   const result = await window.api.serverFiles.planCopy(request)
@@ -200,12 +203,14 @@ export async function copyOnServer(
       return
     }
   }
+  let jobId = ''
   const reveal = (): void =>
     void revealCopies(
       serverId,
+      sourcePane,
       plan.destinationRoot,
       plan.items.map((item) => item.destination)
-    )
+    ).then((back) => useServerJobsStore.getState().setReturnFromCopies(jobId, back))
   const outcome = await runServerJob({
     serverId,
     kind: plan.kind,
@@ -218,14 +223,16 @@ export async function copyOnServer(
             value0: plan.destinationRoot
           }),
     reveal,
-    retry: () => void copyOnServer(prompts, request),
-    execute: (jobId) =>
-      window.api.serverFiles.executeCopy({
+    retry: () => void copyOnServer(prompts, request, sourcePane),
+    execute: (id) => {
+      jobId = id
+      return window.api.serverFiles.executeCopy({
         planId: plan.planId,
-        jobId,
+        jobId: id,
         ...answer,
         protectedConfirmed
       })
+    }
   })
   await refreshPanes(serverId, [plan.destinationRoot])
   if (outcome?.status === 'done') {
@@ -233,10 +240,22 @@ export async function copyOnServer(
   }
 }
 
-async function revealCopies(serverId: string, root: string, destinations: string[]): Promise<void> {
+/** Shows the copies in the pane opposite `sourcePane`; returns how to put that pane back. */
+async function revealCopies(
+  serverId: string,
+  sourcePane: PaneIndex,
+  root: string,
+  destinations: string[]
+): Promise<(() => void) | undefined> {
+  const target: PaneIndex = sourcePane === 1 ? 0 : 1
+  const before = useServerFilesStore.getState().workspaces[serverId]
+  const previous = before?.split ? before.panes[target].path : null
   await setSplitView(serverId, true)
-  useServerFilesStore.getState().updateWorkspace(serverId, { activePane: 1 })
-  await navigatePane(serverId, 1, root, { highlight: destinations })
+  await navigatePane(serverId, target, root, { highlight: destinations })
+  if (!previous || previous === root) {
+    return undefined
+  }
+  return () => void navigatePane(serverId, target, previous)
 }
 
 export async function toggleProtectedPath(

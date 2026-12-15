@@ -29,6 +29,7 @@ import {
 } from '../../../../shared/server-files-command-template'
 import type { ServerCommandTemplate, ServerProject } from '../../../../shared/server-files-types'
 import { useRedirectTargetCheck } from './use-redirect-target-check'
+import { copyText } from './server-files-clipboard'
 import {
   openServerTerminal,
   serverTerminalTabs,
@@ -212,10 +213,7 @@ function TemplateBody(props: { request: TemplateRequest; onClose: () => void }):
         <Button
           variant="outline"
           onClick={() => {
-            void navigator.clipboard.writeText(command)
-            toast.success(
-              translate('auto.components.serverFiles.template.copied', 'Command copied')
-            )
+            void copyText(command, 'command')
           }}
         >
           {translate('auto.components.serverFiles.template.copy', 'Copy')}
