@@ -32,6 +32,7 @@ type MondayConfigFile = {
 }
 
 let cachedToken: string | null = null
+let tokenGeneration = 0
 let cachedConfig: MondayConfigFile | null = null
 
 function getOrcaDir(): string {
@@ -153,7 +154,7 @@ export async function getMondayConnectionStatus(): Promise<MondayConnectionStatu
 }
 
 /** Throws CredentialDecryptionError when the keychain refuses to decrypt. */
-export function loadMondayToken(): string | null {
+export async function loadMondayToken(): Promise<string | null> {
   if (cachedToken !== null) {
     return cachedToken
   }
@@ -161,8 +162,14 @@ export function loadMondayToken(): string | null {
   if (!existsSync(path)) {
     return null
   }
-  cachedToken = readStoredCredentialToken('Monday', readFileSync(path))
-  return cachedToken
+  const generation = tokenGeneration
+  const token = await readStoredCredentialToken('Monday', readFileSync(path))
+  // Why: a save or disconnect during the decrypt must win over this older read.
+  if (generation !== tokenGeneration) {
+    return cachedToken
+  }
+  cachedToken = token
+  return token
 }
 
 export async function saveMondayConnection(args: {
@@ -174,6 +181,7 @@ export async function saveMondayConnection(args: {
   ensureOrcaDir()
   if (args.apiToken !== cachedToken) {
     await writeEncryptedCredential('Monday', getTokenPath(), args.apiToken)
+    tokenGeneration += 1
     cachedToken = args.apiToken
   }
   await writeConfig({
@@ -221,6 +229,7 @@ export async function clearMondayConnection(): Promise<void> {
       throw error
     }
   } finally {
+    tokenGeneration += 1
     cachedToken = null
   }
   await writeConfig({ ...readConfig(), connectedAs: null })

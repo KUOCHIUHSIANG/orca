@@ -22,11 +22,8 @@ import {
   showMondayBrowserUrl
 } from '../window/monday-browser-view'
 import { saveMondayTaskUrl } from '../window/detached-page-window-state'
-import {
-  getTrustedUIRendererWebContents,
-  getTrustedUIRendererWindow,
-  isTrustedUIRenderer
-} from './ui'
+import { fullAppWindows, mainWindow, mainWindowWebContents } from '../window/app-window-registry'
+import { isFullTrustUIRenderer } from './ui'
 import {
   isDetachedPage,
   isDetachedPagesBroadcastTopic,
@@ -59,12 +56,18 @@ let mondaySelectedItemId: string | null = null
 let movedMondayItemId: string | null = null
 
 function isOrcaPageRenderer(sender: WebContents): boolean {
-  return isTrustedUIRenderer(sender) || isDetachedPageRenderer(sender)
+  return isFullTrustUIRenderer(sender) || isDetachedPageRenderer(sender)
+}
+
+function isMainWindowRenderer(sender: WebContents): boolean {
+  return mainWindowWebContents() === sender
 }
 
 function pageRenderers(): WebContents[] {
-  const main = getTrustedUIRendererWebContents()
-  return [...(main ? [main] : []), ...listDetachedPageWindows().map((window) => window.webContents)]
+  return [
+    ...fullAppWindows().map((entry) => entry.window.webContents),
+    ...listDetachedPageWindows().map((window) => window.webContents)
+  ]
 }
 
 export function sendToPageRenderers(channel: string, payload: unknown, except?: WebContents): void {
@@ -76,15 +79,15 @@ export function sendToPageRenderers(channel: string, payload: unknown, except?: 
 }
 
 function revealMainWindow(): void {
-  const mainWindow = getTrustedUIRendererWindow()
-  if (mainWindow) {
-    safelyRevealWindow(mainWindow)
+  const window = mainWindow()
+  if (window) {
+    safelyRevealWindow(window)
   }
 }
 
 /** Runs `call` in the main window's renderer and resolves with its answer. */
 function callMainWindow(call: MainWindowCall): Promise<unknown> {
-  const renderer = getTrustedUIRendererWebContents()
+  const renderer = mainWindowWebContents()
   if (!renderer) {
     return Promise.reject(new Error('main_window_unavailable'))
   }
@@ -178,14 +181,14 @@ export function registerDetachedPagesHandlers(
       return
     }
     closeDetachedPage(page)
-    getTrustedUIRendererWebContents()?.send('detachedPages:docked', page)
-    if (!isTrustedUIRenderer(event.sender)) {
+    mainWindowWebContents()?.send('detachedPages:docked', page)
+    if (!isMainWindowRenderer(event.sender)) {
       revealMainWindow()
     }
   })
 
   ipcMain.handle('detachedPages:restore', (event): void => {
-    if (isTrustedUIRenderer(event.sender)) {
+    if (isMainWindowRenderer(event.sender)) {
       restoreDetachedPages(windowOptions)
     }
   })

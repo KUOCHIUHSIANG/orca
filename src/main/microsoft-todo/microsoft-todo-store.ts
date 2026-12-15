@@ -27,6 +27,7 @@ export type MicrosoftTokens = {
 
 let cachedConfig: TodoConfig | null = null
 let cachedTokens: MicrosoftTokens | null = null
+let tokenGeneration = 0
 
 function orcaDir(): string {
   return join(homedir(), '.orca')
@@ -99,15 +100,7 @@ export async function setMicrosoftTodoSelectedList(listId: string | null): Promi
   await writeConfig({ ...readConfig(), selectedListId: listId })
 }
 
-/** Throws CredentialDecryptionError when the keychain refuses to decrypt. */
-export function loadMicrosoftTokens(): MicrosoftTokens | null {
-  if (cachedTokens) {
-    return cachedTokens
-  }
-  if (!existsSync(tokenPath())) {
-    return null
-  }
-  const raw = readStoredCredentialToken('Microsoft To Do', readFileSync(tokenPath()))
+function parseTokens(raw: string | null): MicrosoftTokens | null {
   if (!raw) {
     return null
   }
@@ -121,20 +114,41 @@ export function loadMicrosoftTokens(): MicrosoftTokens | null {
     if (!accessToken || !refreshToken) {
       return null
     }
-    cachedTokens = { accessToken, refreshToken, expiresAt: parsed.expiresAt }
-    return cachedTokens
+    return { accessToken, refreshToken, expiresAt: parsed.expiresAt }
   } catch {
     return null
   }
 }
 
+/** Throws CredentialDecryptionError when the keychain refuses to decrypt. */
+export async function loadMicrosoftTokens(): Promise<MicrosoftTokens | null> {
+  if (cachedTokens) {
+    return cachedTokens
+  }
+  if (!existsSync(tokenPath())) {
+    return null
+  }
+  const generation = tokenGeneration
+  const tokens = parseTokens(
+    await readStoredCredentialToken('Microsoft To Do', readFileSync(tokenPath()))
+  )
+  // Why: refresh tokens rotate, so a save or sign-out during the decrypt must win over this read.
+  if (generation !== tokenGeneration) {
+    return cachedTokens
+  }
+  cachedTokens = tokens
+  return tokens
+}
+
 export async function saveMicrosoftTokens(tokens: MicrosoftTokens): Promise<void> {
   mkdirSync(orcaDir(), { recursive: true })
   await writeEncryptedCredential('Microsoft To Do', tokenPath(), JSON.stringify(tokens))
+  tokenGeneration += 1
   cachedTokens = tokens
 }
 
 export function clearMicrosoftTokens(): void {
+  tokenGeneration += 1
   cachedTokens = null
   try {
     unlinkSync(tokenPath())

@@ -35,9 +35,12 @@ vi.mock('electron', () => ({
   }
 }))
 vi.mock('./ui', () => ({
-  getTrustedUIRendererWebContents: () => senders.main,
-  getTrustedUIRendererWindow: () => ({ id: 'main-window' }),
-  isTrustedUIRenderer: (sender: unknown) => sender === senders.main
+  isFullTrustUIRenderer: (sender: unknown) => sender === senders.main
+}))
+vi.mock('../window/app-window-registry', () => ({
+  fullAppWindows: () => [{ window: { webContents: senders.main } }],
+  mainWindow: () => ({ id: 'main-window' }),
+  mainWindowWebContents: () => senders.main
 }))
 vi.mock('../window/activation/focus-existing-window', () => ({ safelyRevealWindow: revealMock }))
 vi.mock('../window/monday-browser-view', () => ({

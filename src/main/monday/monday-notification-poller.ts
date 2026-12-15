@@ -216,7 +216,7 @@ async function poll(): Promise<void> {
   const startedAt = Date.now()
   let retryInMs: number | null = null
   try {
-    const token = loadMondayToken()
+    const token = await loadMondayToken()
     if (!token) {
       throw new MondayApiError('not-connected', '')
     }

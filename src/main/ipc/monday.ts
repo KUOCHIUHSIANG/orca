@@ -64,7 +64,7 @@ async function connect(args: unknown): Promise<MondayConnectResult> {
   try {
     const rawToken = 'apiToken' in record ? record.apiToken : undefined
     const apiToken =
-      typeof rawToken === 'string' && rawToken.trim() ? rawToken.trim() : loadMondayToken()
+      typeof rawToken === 'string' && rawToken.trim() ? rawToken.trim() : await loadMondayToken()
     if (!apiToken) {
       return { ok: false, kind: 'not-connected', message: '' }
     }
@@ -91,7 +91,7 @@ async function fetchCalendar(): Promise<MondayCalendarFetchResult> {
     return { ok: false, kind: 'not-connected', message: '' }
   }
   try {
-    const token = loadMondayToken()
+    const token = await loadMondayToken()
     if (!token) {
       return { ok: false, kind: 'not-connected', message: '' }
     }
@@ -109,7 +109,7 @@ async function fetchCalendar(): Promise<MondayCalendarFetchResult> {
 }
 
 async function connectedRunner(): Promise<ReturnType<typeof createMondayQueryRunner> | null> {
-  const token = (await getMondayConnectionStatus()).connected ? loadMondayToken() : null
+  const token = (await getMondayConnectionStatus()).connected ? await loadMondayToken() : null
   return token ? createMondayQueryRunner(token) : null
 }
 

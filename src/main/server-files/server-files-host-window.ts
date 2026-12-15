@@ -1,10 +1,10 @@
 import type { BrowserWindow } from 'electron'
-import { getTrustedUIRendererWindow } from '../ipc/ui'
+import { mainWindow } from '../window/app-window-registry'
 import { getDetachedPageWindow } from '../window/detached-page-window'
 
 /** The window showing the Servers page: its own window once moved out, else the main one. */
 export function serverFilesHostWindow(): BrowserWindow | null {
-  return getDetachedPageWindow('servers') ?? getTrustedUIRendererWindow()
+  return getDetachedPageWindow('servers') ?? mainWindow()
 }
 
 /** Sends to the Servers page's window; false when it has no live document. */
