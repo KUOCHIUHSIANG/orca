@@ -7,12 +7,15 @@
 // to "restarting". Like the official updater's ShipIt step, the installed bundle is only replaced
 // after the old process has exited. The restart half runs as a one-shot launchd job because this
 // usually runs inside an Orca terminal, and a quitting Orca ends every process its terminals
-// started, detached ones included. It logs to .git/orca-reinstall.log.
-import { execFileSync, spawn } from 'node:child_process'
+// started, detached ones included. When a bundle's signature changes (always for ad-hoc builds),
+// its macOS permissions are reset so they prompt again instead of looking enabled. It logs to
+// .git/orca-reinstall.log.
+import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { gitCommonDir, markRestartDone, markRestarting } from './build-progress.mjs'
+import { designatedRequirement } from './local-signing.mjs'
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..')
 const INSTALLED_APP = '/Applications/Orca.app'
@@ -25,6 +28,8 @@ const JOB_LABEL = 'local.orca.reinstall'
 const NOTICE_MS = 5_000
 const QUIT_HINT_MS = 15_000
 const QUIT_TIMEOUT_MS = 10 * 60 * 1000
+// Bundles with their own privacy grants; the other helpers count as the app.
+const PRIVACY_BUNDLES = ['', 'Contents/Resources/Orca Computer Use.app']
 
 const log = (message) => console.log(`[reinstall-local-build] ${message}`)
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -94,6 +99,37 @@ function retireRestartJob(jobDir) {
   spawn('/bin/sh', ['-c', script, jobDir], { detached: true, stdio: 'ignore' }).unref()
 }
 
+function bundleIdOf(bundlePath) {
+  const result = spawnSync(
+    'plutil',
+    ['-extract', 'CFBundleIdentifier', 'raw', path.join(bundlePath, 'Contents', 'Info.plist')],
+    { encoding: 'utf8' }
+  )
+  return result.status === 0 ? result.stdout.trim() : null
+}
+
+function privacyIdentities(appPath) {
+  return PRIVACY_BUNDLES.map((relative) => {
+    const bundle = path.join(appPath, relative)
+    return { bundleId: bundleIdOf(bundle), requirement: designatedRequirement(bundle) }
+  })
+}
+
+/** Grants recorded for the old signature still look enabled but fail, and suppress the prompt. */
+function resetStalePrivacyGrants(before, after) {
+  after.forEach(({ bundleId, requirement }, index) => {
+    if (!bundleId || requirement === before[index].requirement) {
+      return
+    }
+    const reset = spawnSync('tccutil', ['reset', 'All', bundleId], { encoding: 'utf8' })
+    log(
+      reset.status === 0
+        ? `signature changed; reset macOS permissions of ${bundleId} so they prompt again`
+        : `tccutil reset All ${bundleId} failed: ${reset.stderr.trim()}`
+    )
+  })
+}
+
 function isAlive(pid) {
   try {
     process.kill(pid, 0)
@@ -140,11 +176,7 @@ async function restart(oldPid) {
     `${new Date().toISOString()} notice shown; quitting Orca (pid ${oldPid}) in ${NOTICE_MS / 1000}s`
   )
   await sleep(NOTICE_MS)
-  const bundleId = execFileSync(
-    'plutil',
-    ['-extract', 'CFBundleIdentifier', 'raw', `${INSTALLED_APP}/Contents/Info.plist`],
-    { encoding: 'utf8' }
-  ).trim()
+  const bundleId = bundleIdOf(INSTALLED_APP)
   // Why not wait on osascript: a quit-confirmation dialog would block it, and the exit is what counts.
   spawn('osascript', ['-e', `tell application id "${bundleId}" to quit`], { stdio: 'ignore' })
 
@@ -163,7 +195,10 @@ async function restart(oldPid) {
   }
   log(`${new Date().toISOString()} Orca exited; installing the new build`)
   markRestartDone(gitDir)
+  const oldIdentities = privacyIdentities(INSTALLED_APP)
+  const newIdentities = privacyIdentities(BUILT_APP)
   swapInstalledApp()
+  resetStalePrivacyGrants(oldIdentities, newIdentities)
   execFileSync('open', [INSTALLED_APP])
   log(`${new Date().toISOString()} done`)
 }

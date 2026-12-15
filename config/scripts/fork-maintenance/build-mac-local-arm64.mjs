@@ -20,6 +20,7 @@ import {
   STARTED_AT_ENV
 } from './build-progress.mjs'
 import { pruneOldBuildZips } from './build-zip-retention.mjs'
+import { hasLocalSigningIdentity, LOCAL_SIGNING_IDENTITY } from './local-signing.mjs'
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..')
 
@@ -148,6 +149,13 @@ const forkSource = {
   forkRemote: 'origin'
 }
 console.log(`\n[build-mac-local-arm64] version ${identity.version}, base ${forkSource.baseTag}`)
+// Why: an ad-hoc signature changes every build, so macOS privacy grants silently stop applying.
+const signingIdentity = hasLocalSigningIdentity() ? LOCAL_SIGNING_IDENTITY : null
+if (!signingIdentity) {
+  console.warn(
+    '[build-mac-local-arm64] No local signing identity: this build is ad-hoc signed and macOS permissions reset on install. Run once: node config/scripts/fork-maintenance/local-signing.mjs'
+  )
+}
 progress.step(`${timingPrefix}${PACKAGE_STEP}`)
 run(
   'pnpm',
@@ -169,7 +177,9 @@ run(
   {
     ...process.env,
     ORCA_BUILD_COMMIT: identity.commit,
-    ORCA_LOCAL_BUILD_VERSION: identity.version
+    ORCA_LOCAL_BUILD_VERSION: identity.version,
+    // Also read by the afterPack hooks that sign nested helpers before the app is sealed.
+    ...(signingIdentity ? { CSC_NAME: signingIdentity } : {})
   }
 )
 progress.finish('done')
