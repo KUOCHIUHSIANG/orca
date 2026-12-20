@@ -17,8 +17,8 @@ import { useGitToolWindowState } from './git-tool-window-state'
 
 export type GitToolWindowRemoteAction = 'fetch' | 'pull' | 'push'
 
-const NO_SELECTION_ENTRIES: FlatEntry[] = []
-const NO_BRANCH_ROW_KEYS: readonly string[] = []
+const NO_FLAT_ENTRIES: ReadonlyMap<string, FlatEntry> = new Map()
+const NO_BRANCH_PATHS: ReadonlySet<string> = new Set()
 const IS_MAC = typeof navigator !== 'undefined' && navigator.userAgent.includes('Mac')
 
 // Why both: history takes full ref names only; search shortens only unambiguous names, so one exists.
@@ -107,8 +107,8 @@ export function useGitToolWindow() {
     isMac: IS_MAC,
     activeWorktreeId,
     worktreePath,
-    visibleSelectionEntries: NO_SELECTION_ENTRIES,
-    visibleBranchRowKeys: NO_BRANCH_ROW_KEYS,
+    flatEntriesByKey: NO_FLAT_ENTRIES,
+    visibleBranchPaths: NO_BRANCH_PATHS,
     branchSummary: null
   })
   const commitActions = useGitHistoryCommitActions({
