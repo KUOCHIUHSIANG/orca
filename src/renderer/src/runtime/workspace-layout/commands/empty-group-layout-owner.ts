@@ -43,12 +43,13 @@ export function sendEmptyGroupCreated(state: AppState, worktreeId: string, group
     resolve(created)
   }
   pendingEmptyGroupCreates.set(key, promise)
+  const dock = state.groupsByWorktree[worktreeId]?.find((group) => group.id === groupId)?.dock
   let sent = false
   try {
     sent = sendLayoutApply(
       state,
       worktreeId,
-      { type: 'createEmptyGroup', groupId, split: placed.split },
+      { type: 'createEmptyGroup', groupId, split: placed.split, ...(dock ? { dock } : {}) },
       {
         apply: () => finish(true),
         asToday: () => finish(false),

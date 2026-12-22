@@ -98,7 +98,8 @@ export function buildWorkspaceLayoutPaneCommands() {
     type: z.literal('createEmptyGroup'),
     workspace,
     groupId: z.string().min(1),
-    split: NewGroupSplit.unwrap()
+    split: NewGroupSplit.unwrap(),
+    dock: z.literal('bottom').optional()
   })
 
   const CloseEmptyGroupCommand = z.object({

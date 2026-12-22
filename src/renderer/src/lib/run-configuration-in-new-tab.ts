@@ -24,12 +24,10 @@ export function runConfigurationInNewTab({
   const store = useAppStore.getState()
   const focusedGroupId = store.activeGroupIdByWorktree[worktreeId]
   const runGroupId = ensureRunPanelGroup(worktreeId)
+  // Why at create: main starts the shell with the tab, so a startup queued afterwards never runs.
   const tab = store.createTab(worktreeId, runGroupId, undefined, {
-    quickCommandLabel: config.label
-  })
-
-  store.queueTabStartupCommand(tab.id, {
-    command: config.command
+    quickCommandLabel: config.label,
+    pendingStartup: { command: config.command }
   })
 
   store.setActiveTabType('terminal', worktreeId)

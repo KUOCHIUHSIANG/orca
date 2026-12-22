@@ -5,12 +5,13 @@ import { withGroupBeside } from '../commands/workspace-layout-empty-group-comman
 import { removeGroupLayoutLeaf } from './tab-group-layout-tree'
 import type { TabGroupLayoutNode } from './tab-types'
 import type { NewGroupSplit } from '../workspace-layout-command-types'
-import type { WorkspaceLayout } from '../workspace-layout-model'
+import type { LayoutGroup, WorkspaceLayout } from '../workspace-layout-model'
 
 /** One empty group and its placement; no `split` only for a workspace's sole group. */
 export type HeldEmptyGroup = {
   groupId: string
   split?: NewGroupSplit & { ratio?: number }
+  dock?: LayoutGroup['dock']
 }
 
 /** The workspace's empty groups, in the order that places them again. */
@@ -24,12 +25,13 @@ export function heldEmptyGroupsOf(workspace: WorkspaceLayout): readonly HeldEmpt
     workspace.groupLayout ?? (workspace.groups[0] ? leaf(workspace.groups[0].id) : null)
   for (const group of empty.toReversed()) {
     const split = tree && splitOf(tree, group.id)
+    const dock = group.dock ? { dock: group.dock } : {}
     if (split) {
-      peeled.push({ groupId: group.id, split })
+      peeled.push({ groupId: group.id, split, ...dock })
       tree = removeGroupLayoutLeaf(tree!, group.id)
     } else if (tree?.type === 'leaf' && tree.groupId === group.id) {
       // What is left is this group alone: the workspace's sole group.
-      peeled.push({ groupId: group.id })
+      peeled.push({ groupId: group.id, ...dock })
     }
   }
   return peeled.toReversed()
@@ -43,7 +45,11 @@ export function placeHeldEmptyGroups(
   let next = workspace
   const kept: HeldEmptyGroup[] = []
   for (const entry of held ?? []) {
-    const group = { id: entry.groupId, tabOrder: [] }
+    const group: LayoutGroup = {
+      id: entry.groupId,
+      tabOrder: [],
+      ...(entry.dock ? { dock: entry.dock } : {})
+    }
     const holds = (id: string) => next.groups.some((existing) => existing.id === id)
     const anchored =
       !entry.split ||

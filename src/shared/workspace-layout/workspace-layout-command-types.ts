@@ -99,7 +99,7 @@ export type LayoutCommand =
   | (On & { type: 'moveTabs'; toGroupId: string; moves: TabMoveStep[] })
   | (On & { type: 'splitGroup'; tabId: string; besideGroupId: string; direction: GroupSide })
   /** An empty group beside `split`'s target, held in memory until its first tab; never saved. */
-  | (On & { type: 'createEmptyGroup'; groupId: string; split: NewGroupSplit })
+  | (On & { type: 'createEmptyGroup'; groupId: string; split: NewGroupSplit; dock?: 'bottom' })
   | (On & { type: 'closeEmptyGroup'; groupId: string })
   /** `ratios`, or from a window older than them, `groupLayout`: exactly one. */
   | (On & { type: 'setGroupRatios'; groupLayout?: TabGroupLayoutNode; ratios?: SplitRatioIntent[] })

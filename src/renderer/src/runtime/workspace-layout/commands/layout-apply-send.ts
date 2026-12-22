@@ -67,7 +67,7 @@ export type WindowLayoutCommand =
     }
   | Omit<CommandOf<'moveTabs'>, 'workspace'>
   | { type: 'splitGroup'; tabId: string; besideGroupId: string; direction: GroupSide }
-  | { type: 'createEmptyGroup'; groupId: string; split: NewGroupSplit }
+  | Omit<CommandOf<'createEmptyGroup'>, 'workspace'>
   | { type: 'closeEmptyGroup'; groupId: string }
   | { type: 'setGroupRatios'; ratios: SplitRatioIntent[] }
   | {

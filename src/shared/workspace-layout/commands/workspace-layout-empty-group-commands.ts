@@ -15,13 +15,15 @@ export function withNewGroup(
   model: WorkspaceLayoutModel,
   key: string,
   groupId: string,
-  split: NewGroupSplit
+  split: NewGroupSplit,
+  dock?: LayoutGroup['dock']
 ): Applied {
   const workspaces = Object.values(model.workspaces)
   if (workspaces.some((entry) => entry.groups.some((group) => group.id === groupId))) {
     return refuse('group_exists')
   }
-  const placed = withGroupBeside(workspaceOrEmpty(model, key), { id: groupId, tabOrder: [] }, split)
+  const group: LayoutGroup = { id: groupId, tabOrder: [], ...(dock ? { dock } : {}) }
+  const placed = withGroupBeside(workspaceOrEmpty(model, key), group, split)
   return typeof placed === 'string' ? refuse(placed) : applied(withWorkspace(model, key, placed))
 }
 
@@ -69,7 +71,13 @@ export function createEmptyGroup(
     // An empty workspace's only group is the window's root, which main never needs to hold.
     return refuse('group_not_found')
   }
-  const placed = withNewGroup(model, command.workspace, command.groupId, command.split)
+  const placed = withNewGroup(
+    model,
+    command.workspace,
+    command.groupId,
+    command.split,
+    command.dock
+  )
   return placed.ok ? applied(placed.model, { groupId: command.groupId }) : placed
 }
 
