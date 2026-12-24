@@ -1,12 +1,13 @@
 import { app, BrowserWindow } from 'electron'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
-import type { UpdateStatus } from '../shared/updater/update-status-types'
+import type { QuitAndInstallAdmission, UpdateStatus } from '../shared/updater/update-status-types'
 import { spawnProcess } from '@orca/process-host'
 import { AUTO_UPDATE_CHECK_INTERVAL_MS } from './updater/lifecycle/updater-state'
-import { installForkBuild } from './fork-update-install'
+import { installForkBuild, isForkInstallRunning } from './fork-update-install'
 import { onForkBuildProgress } from './fork-build-progress'
 import { fetchLatestOfficialRelease } from './fork-official-release'
+import { mainProcessState } from './startup/main-process-state'
 
 type ForkSource = {
   repoRoot: string
@@ -62,6 +63,10 @@ export function checkForkUpdate(userInitiated = true): void {
   if (!fork || ['checking', 'downloading', 'downloaded'].includes(forkStatus.state)) {
     return
   }
+  // Why: a background check must not replace a failed install's retry with a new sync.
+  if (!userInitiated && forkStatus.state === 'error' && forkStatus.retryAction === 'install') {
+    return
+  }
   broadcastStatus({ state: 'checking', userInitiated })
   void fetchLatestOfficialRelease()
     .catch(() => null)
@@ -103,7 +108,15 @@ export function startForkUpdateChecks(): void {
 export function syncAndBuild(): void {
   const fork = getForkSource()
   const version = latestUpstreamTag
-  if (!fork || !version || forkStatus.state === 'downloading') {
+  // Why: a sync started beside an install or a quit rewrites dist/ under it, or dies with the app.
+  if (
+    !fork ||
+    !version ||
+    forkStatus.state === 'downloading' ||
+    forkStatus.state === 'downloaded' ||
+    isForkInstallRunning() ||
+    mainProcessState.isQuitting
+  ) {
     return
   }
 
@@ -212,14 +225,35 @@ export function syncAndBuild(): void {
   })
 }
 
-export function installForkUpdate(): void {
+export function installForkUpdate(): QuitAndInstallAdmission {
   const fork = getForkSource()
   if (!fork) {
-    return
+    return { accepted: false, reason: 'unsupported-install' }
   }
+  // Why: every restart surface can ask again while the swap runs; the first request owns the restart.
+  if (isForkInstallRunning()) {
+    return { accepted: true, deferred: true }
+  }
+  if (forkStatus.state === 'downloading' || mainProcessState.isQuitting) {
+    return { accepted: false, reason: 'busy' }
+  }
+  const version =
+    'version' in forkStatus && forkStatus.version ? forkStatus.version : app.getVersion()
+  const ready =
+    forkStatus.state === 'downloaded' ? forkStatus : { state: 'downloaded' as const, version }
+  broadcastStatus({ ...ready, installing: true })
   installForkBuild(fork.repoRoot, (message) =>
-    broadcastStatus({ state: 'error', message, userInitiated: true })
+    broadcastStatus({
+      state: 'error',
+      message,
+      version,
+      failurePhase: 'install',
+      retryable: true,
+      retryAction: 'install',
+      userInitiated: true
+    })
   )
+  return { accepted: true, deferred: true }
 }
 
 function compareVersions(a: string, b: string): number {
