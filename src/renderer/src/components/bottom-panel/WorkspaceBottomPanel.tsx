@@ -1,17 +1,14 @@
-import { useRef } from 'react'
-import { DndContext, DragOverlay } from '@dnd-kit/core'
+import { Suspense, useRef } from 'react'
 import { GitBranch, Minus, Play } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useAppStore } from '@/store'
+import { useAppStoreEntry, useAppStoreFields } from '@/store/use-app-store-keys'
 import { cn } from '@/lib/class-names'
 import { findDockedGroupId, pickCenterGroupId } from '@/store/slices/tabs/tab-group-dock'
+import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import type { TabGroup } from '../../../../shared/workspace-layout/tab-groups/tab-types'
-import TabGroupPanel from '../tab-group/TabGroupPanel'
-import TabDragPreview from '../tab-group/drag/TabDragPreview'
-import { useBottomPanelTabDrag } from './use-bottom-panel-tab-drag'
-import { GitToolWindow } from './git/GitToolWindow'
 import { PaneResizeHandle } from './pane-resize-handle'
 import {
   MAX_BOTTOM_PANEL_HEIGHT_RATIO,
@@ -41,45 +38,11 @@ function BottomPanelResizeHandle({
   )
 }
 
-function DockedGroupPanel({
-  worktreeId,
-  groupId,
-  isFocused
-}: {
-  worktreeId: string
-  groupId: string
-  isFocused: boolean
-}): React.JSX.Element {
-  const drag = useBottomPanelTabDrag(worktreeId, groupId)
-  return (
-    // Why: its own DndContext, since the split layout's context ends at the center column.
-    <DndContext
-      sensors={drag.sensors}
-      collisionDetection={drag.collisionDetection}
-      onDragStart={drag.onDragStart}
-      onDragMove={drag.onDragMove}
-      onDragEnd={drag.onDragEnd}
-      onDragCancel={drag.onDragCancel}
-      autoScroll={false}
-    >
-      <TabGroupPanel
-        groupId={groupId}
-        worktreeId={worktreeId}
-        isVisible
-        isFocused={isFocused}
-        hasSplitGroups={false}
-        isTopEdge={false}
-        reserveClosedExplorerToggleSpace={false}
-        reserveCollapsedSidebarHeaderSpace={false}
-        hoveredTabInsertion={drag.hoveredTabInsertion}
-      />
-      {/* Why: the strip clips the dragged tab, so a portal ghost follows the cursor. */}
-      <DragOverlay dropAnimation={null}>
-        {drag.activeDrag ? <TabDragPreview drag={drag.activeDrag} /> : null}
-      </DragOverlay>
-    </DndContext>
-  )
-}
+// Why lazy: TabGroupPanel's tree must stay off the renderer boot graph, like upstream's workbench.
+const DockedGroupPanel = lazy(() => import('./DockedGroupPanel'))
+const GitToolWindow = lazy(() =>
+  import('./git/GitToolWindow').then((module) => ({ default: module.GitToolWindow }))
+)
 
 const PANEL_TABS = [
   { value: 'run', label: 'Run', icon: Play },
@@ -168,17 +131,14 @@ export function WorkspaceBottomPanel(): React.JSX.Element | null {
   const height = useBottomPanelState((state) => state.height)
   const tab = useBottomPanelState((state) => state.tab)
   const panelRef = useRef<HTMLDivElement | null>(null)
-  const worktreeId = useAppStore((state) =>
+  const worktreeId = useAppStoreFields(['activeView', 'activeWorktreeId'], (state) =>
     state.activeView === 'terminal' ? state.activeWorktreeId : null
   )
-  const dockedGroupId = useAppStore((state) =>
-    worktreeId ? findDockedGroupId(state.groupsByWorktree[worktreeId] ?? EMPTY_GROUPS) : null
+  const dockedGroupId = useAppStoreEntry('groupsByWorktree', worktreeId, (groups) =>
+    findDockedGroupId(groups ?? EMPTY_GROUPS)
   )
-  const isFocused = useAppStore((state) =>
-    Boolean(
-      worktreeId && dockedGroupId && state.activeGroupIdByWorktree[worktreeId] === dockedGroupId
-    )
-  )
+  const activeGroupId = useAppStoreEntry('activeGroupIdByWorktree', worktreeId)
+  const isFocused = Boolean(dockedGroupId && activeGroupId === dockedGroupId)
 
   if (!open || !worktreeId) {
     return null
@@ -195,19 +155,21 @@ export function WorkspaceBottomPanel(): React.JSX.Element | null {
       <div className="flex min-h-0 flex-1 border-t border-border">
         <BottomPanelToolStrip worktreeId={worktreeId} />
         <div className="flex min-w-0 flex-1 flex-col">
-          {tab === 'git' ? (
-            <GitToolWindow />
-          ) : dockedGroupId ? (
-            <DockedGroupPanel
-              worktreeId={worktreeId}
-              groupId={dockedGroupId}
-              isFocused={isFocused}
-            />
-          ) : (
-            <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
-              Run a configuration to see its output here.
-            </div>
-          )}
+          <Suspense fallback={null}>
+            {tab === 'git' ? (
+              <GitToolWindow />
+            ) : dockedGroupId ? (
+              <DockedGroupPanel
+                worktreeId={worktreeId}
+                groupId={dockedGroupId}
+                isFocused={isFocused}
+              />
+            ) : (
+              <div className="flex flex-1 items-center justify-center text-xs text-muted-foreground">
+                Run a configuration to see its output here.
+              </div>
+            )}
+          </Suspense>
         </div>
       </div>
     </div>
