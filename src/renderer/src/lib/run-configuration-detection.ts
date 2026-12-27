@@ -123,6 +123,20 @@ function formatFrameworkLabel(framework: string | null): string {
 // Test projects run through `dotnet test`, not `dotnet run`.
 const TEST_PROJECT_RE = /Microsoft\.NET\.Test\.Sdk|<IsTestProject>\s*true\s*<\/IsTestProject>/i
 
+const NGROK_URL_RE = /https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.ngrok(?:-free)?\.(?:app|dev|io)\b/i
+
+/** An ngrok URL in appsettings (e.g. Api:PublicBaseUrl for payment callbacks) means the API needs a tunnel. */
+async function findNgrokPublicUrl(projectDir: string): Promise<string | null> {
+  for (const name of ['appsettings.Development.json', 'appsettings.json']) {
+    const content = await readFileSafe(joinPath(projectDir, name))
+    const match = content ? NGROK_URL_RE.exec(content) : null
+    if (match) {
+      return match[0]
+    }
+  }
+  return null
+}
+
 async function detectDotnetConfigs(repoPath: string): Promise<RunConfiguration[]> {
   const csprojFiles = await findFilesByName(repoPath, (name) => name.endsWith('.csproj'), 4)
   const configs: RunConfiguration[] = []
@@ -154,16 +168,33 @@ async function detectDotnetConfigs(repoPath: string): Promise<RunConfiguration[]
       continue
     }
 
+    const ngrokUrl = await findNgrokPublicUrl(dirname(filePath))
     for (const profile of profiles) {
+      const companion: RunConfiguration | undefined =
+        ngrokUrl && profile.applicationUrl
+          ? {
+              id: makeId('ngrok', filePath, profile.name),
+              type: 'ngrok',
+              // Why shared across profiles: one tab per project, since only one agent can hold the URL.
+              label: `ngrok: ${projectName}`,
+              command: `ngrok http ${profile.applicationUrl} --url ${ngrokUrl}`,
+              detail: ngrokUrl,
+              projectPath: filePath,
+              isAutoDetected: true
+            }
+          : undefined
       configs.push({
         id: makeId('dotnet', filePath, profile.name),
         type: 'dotnet' as const,
         label: `${projectName}: ${profile.name}`,
         command: `${baseCommand} --launch-profile ${JSON.stringify(profile.name)}`,
-        detail: profile.applicationUrl ?? undefined,
+        detail: companion
+          ? `${profile.applicationUrl} + ngrok`
+          : (profile.applicationUrl ?? undefined),
         group: { label: projectLabel, itemLabel: profile.name },
         projectPath: filePath,
-        isAutoDetected: true
+        isAutoDetected: true,
+        companion
       })
     }
   }

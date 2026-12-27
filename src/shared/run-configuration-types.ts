@@ -1,4 +1,4 @@
-export type RunConfigurationType = 'dotnet' | 'npm'
+export type RunConfigurationType = 'dotnet' | 'npm' | 'ngrok'
 
 export type RunConfiguration = {
   id: string
@@ -17,4 +17,6 @@ export type RunConfiguration = {
   isAutoDetected: boolean
   /** Starts in the menu's Hidden submenu until the user shows it, e.g. `lint` or `test` */
   defaultHidden?: boolean
+  /** Started in its own run tab alongside this config, e.g. the ngrok tunnel payment callbacks hit */
+  companion?: RunConfiguration
 }

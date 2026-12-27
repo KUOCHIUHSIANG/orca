@@ -107,9 +107,8 @@ export function TabBarRunConfigButton({
     ]
   )
 
-  const runConfig = useCallback(
+  const launchInRunTab = useCallback(
     (config: RunConfiguration, preferredTabId: string | null = null) => {
-      setRecentConfigId(config.id)
       const reuseTabId =
         preferredTabId ?? findReusableRunTab(runTabs, config.label, runningTabIds)?.tabId
       if (reuseTabId && rerunConfigurationInTab({ config, tabId: reuseTabId, worktreeId })) {
@@ -120,17 +119,47 @@ export function TabBarRunConfigButton({
     [runTabs, runningTabIds, worktreeId]
   )
 
+  const startCompanion = useCallback(
+    (config: RunConfiguration) => {
+      const companion = config.companion
+      if (companion && findRunningTabIds(runTabs, companion.label, runningTabIds).length === 0) {
+        launchInRunTab(companion)
+      }
+    },
+    [runTabs, runningTabIds, launchInRunTab]
+  )
+
+  const runConfig = useCallback(
+    (config: RunConfiguration, preferredTabId: string | null = null) => {
+      setRecentConfigId(config.id)
+      // Why first: the panel shows the last launched tab, and the Run button follows it.
+      startCompanion(config)
+      launchInRunTab(config, preferredTabId)
+    },
+    [startCompanion, launchInRunTab]
+  )
+
+  const stopConfigTabs = useCallback(
+    (tabIds: string[], config: RunConfiguration | null) => {
+      tabIds.forEach(stopRunTab)
+      if (config?.companion) {
+        findRunningTabIds(runTabs, config.companion.label, runningTabIds).forEach(stopRunTab)
+      }
+    },
+    [runTabs, runningTabIds]
+  )
+
   const handleConfigAction = useCallback(
     (config: RunConfiguration) => {
       setMenuOpen(false)
       const runningIds = findRunningTabIds(runTabs, config.label, runningTabIds)
       if (runningIds.length > 0) {
-        runningIds.forEach(stopRunTab)
+        stopConfigTabs(runningIds, config)
         return
       }
       runConfig(config)
     },
-    [runTabs, runningTabIds, runConfig]
+    [runTabs, runningTabIds, runConfig, stopConfigTabs]
   )
 
   const handleShow = useCallback(
@@ -159,11 +188,11 @@ export function TabBarRunConfigButton({
       const tabIds = primary.tabId
         ? [primary.tabId]
         : findRunningTabIds(runTabs, primary.label, runningTabIds)
-      tabIds.forEach(stopRunTab)
+      stopConfigTabs(tabIds, primary.config)
     } else if (primary.config) {
       runConfig(primary.config, primary.tabId)
     }
-  }, [primary, runTabs, runningTabIds, runConfig])
+  }, [primary, runTabs, runningTabIds, runConfig, stopConfigTabs])
 
   // Why: npm dev servers hot-reload; a running `dotnet run` needs a restart to pick up changes.
   const restartConfig =
@@ -177,10 +206,12 @@ export function TabBarRunConfigButton({
       ? [primary.tabId]
       : findRunningTabIds(runTabs, primary.label, runningTabIds)
     setRestarting(true)
+    // Why: the tunnel survives the API restart; only bring it back if it was stopped.
+    startCompanion(restartConfig)
     void Promise.all(
       tabIds.map((tabId) => restartRunTab({ config: restartConfig, tabId, worktreeId }))
     ).finally(() => setRestarting(false))
-  }, [primary, restartConfig, runTabs, runningTabIds, worktreeId])
+  }, [primary, restartConfig, runTabs, runningTabIds, worktreeId, startCompanion])
 
   if (!repoId) {
     return null
@@ -250,7 +281,7 @@ export function TabBarRunConfigButton({
         </TooltipTrigger>
         <TooltipContent side="bottom" sideOffset={6}>
           {primary
-            ? `${primary.running ? 'Stop' : 'Run'}: ${primary.command ?? primary.label}`
+            ? `${primary.running ? 'Stop' : 'Run'}: ${primary.command ?? primary.label}${primary.config?.companion ? ` + ${primary.config.companion.label}` : ''}`
             : 'Run configuration'}
         </TooltipContent>
       </Tooltip>
